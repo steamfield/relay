@@ -145,7 +145,7 @@ export function lookOf(view: Diagram, mode: 'light' | 'dark', prints: Prints): D
 
 A chart's drawing stays the marked SVG it is, and each layer of a printed shape gets one attribute, `print="<layer>:<kind>:<role>"`, such as `print="color:bar-up:fill1"`. `ChartLayer` lists the layers and kinds. In Switchboard the renderer drops it. A drawing without it, from before, is read as it is and draws the same in every theme.
 
-`node mocks/033/same.mjs` compares every drawing of the examples, the docs, the site's documents and `tests/mermaid/` with hashes recorded before phase 2: both layouts, both modes, the still and each step. Phase 2 passes when none changed.
+`node mocks/033/same.mjs` compares every drawing of the examples, the docs, the site's documents and `tests/mermaid/` with hashes recorded from phase 1's build: both layouts, both modes, the still and each step. Phase 2 passes when none changed.
 
 ## Phases
 
@@ -153,6 +153,7 @@ A chart's drawing stays the marked SVG it is, and each layer of a printed shape 
 
 Demo: `npm run diagrams -- Examples/checkout.md --out /tmp/x`, `relay sheet <file> --out <folder> --mode dark`, and the site with its theme button.
 Scaffold: cab075bc263b29ea313211631899f14580273731
+Tag: themes-phase-1
 
 Test cases:
 
