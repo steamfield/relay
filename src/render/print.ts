@@ -47,7 +47,12 @@ export interface Shape {
   inner?: Inner
 }
 
-/** One layer of a printed shape in a chart. A chart draws all its faces before its first outline. */
+/**
+ * One layer of a printed shape in a chart. A chart draws all its faces before its first outline.
+ *
+ * A tag of a Git graph has only a `line` layer, which carries its fill too. The signs inside a mark, such as the
+ * cross of a reverted commit, aren't printed.
+ */
 export interface ChartLayer {
   layer: 'face' | 'color' | 'line'
   /** A plate says how much of its fill it shows, and a bar which way it grows. Every layer of a shape has the same. */
