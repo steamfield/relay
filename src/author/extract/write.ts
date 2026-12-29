@@ -22,12 +22,46 @@ function headerOf(plan: Plan, group: FlowSubgraph) {
   return { start, end }
 }
 
-/** A bare mention can be the only thing that puts a part in this group. */
-function keptIn(plan: Plan, chain: FlowChainStmt) {
-  const lines: string[] = []
+const touchesSelection = (plan: Plan, chain: FlowChainStmt) =>
+  chain.children.some((child) => child.type === 'Node' && plan.moved.has(child.name))
+
+/** A link after the last group names a part but can't put it in a group. */
+function neededMentions(plan: Plan) {
+  const groups = new Map(plan.parent.nodes.map(({ id, group }) => [id, group]))
+  const named = new Set<string>()
+  const candidates = new Map<string, number>()
+  const enclosing = new Map<FlowChainStmt, string>()
+  for (const statement of plan.statements) {
+    if (statement.type === 'Subgraph' && !plan.moved.has(statement.name))
+      for (const child of statement.children)
+        if (child.type === 'Chain') enclosing.set(child, statement.name)
+    if (statement.type === 'Embed') named.add(statement.name)
+    if (statement.type !== 'Chain') continue
+    const group = enclosing.get(statement) ?? null
+    const rewritten = touchesSelection(plan, statement)
+    for (const child of statement.children) {
+      if (child.type === 'Edge') {
+        if (plan.moved.has(child.from) || plan.moved.has(child.to)) continue
+        for (const id of [child.from, child.to]) if (groups.get(id) === group) named.add(id)
+      } else if (groups.get(child.name) === group) {
+        if (!rewritten || child.shape || child.dataRange || child.className) named.add(child.name)
+        else if (!candidates.has(child.name)) candidates.set(child.name, child.range.start)
+      }
+    }
+  }
+  for (const { from, to } of plan.crossing)
+    for (const id of [from, to]) if (groups.get(id) === null) named.add(id)
+  for (const id of named) candidates.delete(id)
+  return new Set(candidates.values())
+}
+
+function keptIn(plan: Plan, chain: FlowChainStmt, needed: Set<number>) {
+  const lines = written(plan, chain.range).match(/^[ \t]*%%[^\n]*/gm)?.map((line) => line.trimStart()) ?? []
   for (const child of chain.children) {
     if (child.type === 'Node') {
-      if (!plan.moved.has(child.name)) lines.push(written(plan, child.range))
+      if (plan.moved.has(child.name)) continue
+      if (child.shape || child.dataRange || child.className || needed.has(child.range.start))
+        lines.push(written(plan, child.range))
     } else if (!plan.moved.has(child.from) && !plan.moved.has(child.to)) {
       lines.push(arrow(child.from, written(plan, child.linkRange).trim(), child.to))
     }
@@ -70,14 +104,8 @@ function insideParts(plan: Plan) {
 }
 
 function insideLinks(plan: Plan) {
-  const lines: string[] = []
-  const neighbors = new Set<string>()
-  for (const { original: { from, to }, connector, crossing } of plan.links) {
-    if (!plan.moved.has(from) && !plan.moved.has(to)) continue
-    lines.push(arrow(from, connector, to))
-    if (crossing) neighbors.add(plan.moved.has(from) ? to : from)
-  }
-  return [...lines, ...neighbors]
+  return plan.links.filter((link) => link.drawInside)
+    .map(({ original, connector }) => arrow(original.from, connector, original.to))
 }
 
 function parentLinks(plan: Plan) {
@@ -93,11 +121,11 @@ function parentLinks(plan: Plan) {
 function changesInGraph(plan: Plan, replace: (range: Range, lines: string[]) => void) {
   const { moved, statements } = plan
   const rules: string[] = []
+  const needed = neededMentions(plan)
   for (const statement of statements) {
     const { range } = statement
     if (statement.type === 'Chain') {
-      if (statement.children.some((child) => child.type === 'Node' && moved.has(child.name)))
-        replace(range, keptIn(plan, statement))
+      if (touchesSelection(plan, statement)) replace(range, keptIn(plan, statement, needed))
     } else if (statement.type === 'Subgraph') {
       const end = range.end - 'end'.length
       if (moved.has(statement.name)) {
@@ -124,7 +152,7 @@ function completeParent(plan: Plan, markdown: string, edits: Edit[], eol: string
   const lines = parentLinks(plan)
   if (!plan.group) lines.unshift(declaration(plan))
   const marker = parent.actions.find(({ name }) => name === 'relay')
-  const name = '%%@view ' + spelledPath(plan.path) + ' ' + JSON.stringify(parent.title || 'Overview')
+  const name = '%%@view ' + spelledPath(plan.path) + ' ' + JSON.stringify(parent.title || 'System')
   if (!parent.pathRange && !marker) lines.push('%%@relay 1', name)
   if (lines.length) {
     const row = marker ? block.mapping.find((line) => line.line === marker.range.line)! : block.mapping.at(-1)!
@@ -152,13 +180,6 @@ function graphEdits(markdown: string, plan: Plan, eol: string) {
   const { block } = plan
   const edits: Edit[] = []
   const replace = (place: Range, lines: string[]) => {
-    if (place.start !== place.end) {
-      const tail = /^[ \t]*(%%[^\n]*)/.exec(block.body.slice(place.end))
-      if (tail) {
-        lines = [tail[1], ...lines]
-        place = { start: place.start, end: place.end + tail[0].length }
-      }
-    }
     const range = inMarkdown(block, place)
     const before = markdown.slice(range.start - range.column + 1, range.start)
     const indent = /^\s*/.exec(before)![0]
@@ -185,7 +206,10 @@ export function writeMove(markdown: string, plan: Plan) {
   const view = join(plan.path, plan.id)
   const indent = ' '.repeat((parent.actions[0]?.range.column ?? 1) - 1)
   const lines = [...insideParts(plan), ...insideLinks(plan), ...rules, '%%@relay 1', '%%@view ' + spelledPath(view)]
-  const inside = [written(plan, statements[0].range), ...lines.map((line) => indent + line)]
+  const [header] = statements
+  const opening = header.type === 'Header' && plan.direction !== parent.direction
+    ? header.keyword + ' ' + plan.direction : written(plan, header.range)
+  const inside = [opening, ...lines.map((line) => indent + line)]
   for (const { name, args, range } of parent.actions) {
     if (name !== 'kind' || !moved.has(args[0])) continue
     const row = block.mapping.find((line) => line.line === range.line)!

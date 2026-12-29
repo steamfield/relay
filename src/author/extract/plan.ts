@@ -18,6 +18,7 @@ type Crossing = Extraction['crossing'][number]
 interface Link {
   original: FlowEdge
   connector: string
+  drawInside: boolean
   edge?: ParsedView['edges'][number]
   spacer?: NonNullable<ParsedView['spacers']>[number]
   crossing?: Crossing
@@ -31,6 +32,7 @@ export interface Plan {
   statements: FlowStatementNode[]
   moved: Set<string>
   frame?: string
+  direction: ParsedView['direction']
   group?: string
   id: string
   label: string
@@ -56,7 +58,7 @@ function requestProblem(moving: Moving) {
   if (typeof id !== 'string' || !id.isWellFormed() || isKeyword(id, 'node') || refusal(id))
     return failure('E_INPUT', 'The new part needs a valid ID.', 'Use a name such as dispatch without spaces.')
   if (label !== undefined && (typeof label !== 'string' || !label.trim() || !label.isWellFormed() ||
-    [...label].length > longLabel || /[^\P{Cc}\n]/u.test(label)))
+    [...label.trim()].length > longLabel || /[^\P{Cc}\n]/u.test(label.trim())))
     return failure('E_INPUT', 'The new name is empty, too long or unreadable.',
       'Use plain text up to ' + longLabel + ' characters.')
 }
@@ -85,8 +87,9 @@ function selection(parent: ParsedView, { parts, into }: Moving) {
     if (!moved.has(id) && partsWithin(groups, id).every((part) => moved.has(part)))
       return failure('E_CONFLICT', 'This would leave ' + id + ' empty.', 'Choose the group ' + id + ' too.', { range })
   const frame = chosen.size === 1 ? groups.find(({ id }) => chosen.has(id)) : undefined
-  const label = into.label ?? frame?.label ?? into.id
-  return success({ moved, group, frame: frame?.id, label })
+  const label = into.label?.trim() ?? frame?.label ?? into.id
+  const direction = frame?.direction ?? parent.direction
+  return success({ moved, group, frame: frame?.id, label, direction })
 }
 
 function references(document: Document, run: Root, parent: ParsedView, moved: Set<string>) {
@@ -133,7 +136,7 @@ function styles(block: Block, statements: FlowStatementNode[], moved: Set<string
   }
 }
 
-function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>, id: string) {
+function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>, id: string, frame?: string) {
   const links: Link[] = []
   const crossing: Crossing[] = []
   const counts = new Map<string, Extraction['merged'][number]>()
@@ -147,9 +150,12 @@ function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>
       const invisible = tree.model.edges[links.length].stroke === 'invisible'
       const spacer = invisible ? parent.spacers![links.length - drawn] : undefined
       const edge = invisible ? undefined : parent.edges[drawn++]
-      const link: Link = { original, connector, edge, spacer }
+      const touchesFrame = from === frame || to === frame
+      const crosses = moved.has(from) !== moved.has(to)
+      const drawInside = !touchesFrame && (crosses ? !invisible : moved.has(from))
+      const link: Link = { original, connector, edge, spacer, drawInside }
       links.push(link)
-      if (moved.has(from) === moved.has(to)) continue
+      if (!crosses) continue
       const now = { from: moved.has(from) ? id : from, to: moved.has(to) ? id : to }
       link.crossing = { from, to, label: edge?.label ?? '', now }
       crossing.push(link.crossing)
@@ -167,10 +173,30 @@ function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>
 
 function nameOf(document: Document, parent: ParsedView) {
   if (parent.pathRange) return parent.path
-  const taken = new Set(document.roots.filter(({ views }) => views[0] !== parent).map(({ path }) => path))
-  let path = parent.path
-  for (let n = 2; taken.has(path); n++) path = 'diagram-' + n
+  const taken = new Set(document.roots.map(({ path }) => path))
+  const base = parent.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system'
+  let path = base
+  for (let n = 2; taken.has(path); n++) path = base + n
   return path
+}
+
+function sourceBlock(document: Document, parent: ParsedView): Result<Block> {
+  const block = document.blocks.find(({ range }) => range.start === parent.range.start)
+  if (!block?.marker || block.range.column !== 1 || !block.closed) {
+    const range = block?.marker
+      ? { start: block.range.start, end: block.range.start + block.marker.length,
+          line: block.range.line, column: block.range.column }
+      : parent.pathRange ?? parent.range
+    return failure('E_UNSUPPORTED', 'This diagram needs a fence of its own.',
+      'Put it outside any quote or list, with the fence at the start of the line.', { range })
+  }
+  if (parent.type) {
+    const header = /[\w-]+/.exec(codeOf(block.body))
+    const range = header ? inMarkdown(block, { start: header.index, end: header.index + header[0].length })
+      : parent.range
+    return failure('E_UNSUPPORTED', 'Only flowcharts can be split.', 'Choose a flowchart.', { range })
+  }
+  return success(block)
 }
 
 /** Resolves a request against the same run, references and parser that produced the drawing. */
@@ -187,29 +213,24 @@ export function planMove(document: Document, moving: Moving): Result<Plan> {
   }
   if (!parent) return failure('E_REFERENCE', 'There is no view ' + moving.view + ' in this run.',
     'Choose a view from the document.')
-  const block = document.blocks.find(({ range }) => range.start === parent.range.start)
-  if (!block?.marker || block.range.column !== 1 || !block.closed) {
-    const range = block?.marker
-      ? { start: block.range.start, end: block.range.start + block.marker.length,
-          line: block.range.line, column: block.range.column }
-      : parent.pathRange ?? parent.range
-    return failure('E_UNSUPPORTED', 'This diagram needs a fence of its own.',
-      'Put it outside any quote or list, with the fence at the start of the line.', { range })
-  }
-  if (parent.type) {
-    const header = /[\w-]+/.exec(codeOf(block.body))
-    const range = header ? inMarkdown(block, { start: header.index, end: header.index + header[0].length })
-      : parent.range
-    return failure('E_UNSUPPORTED', 'Only flowcharts can be split.', 'Choose a flowchart.', { range })
-  }
+  const source = sourceBlock(document, parent)
+  if (!source.ok) return source
+  const block = source.value
   const selected = selection(parent, moving)
   if (!selected.ok) return selected
-  const { moved } = selected.value
+  const { moved, frame } = selected.value
   const tree = parseGraph(block.body)
   const statements = [...statementsIn(tree.document.children)]
   const conflict = references(document, run, parent, moved) ?? styles(block, statements, moved)
   if (conflict) return conflict
   const id = moving.into.id
   const path = nameOf(document, parent)
-  return success({ parent, block, statements, id, path, ...selected.value, ...routes(tree, parent, block, moved, id) })
+  const connections = routes(tree, parent, block, moved, id, frame)
+  const lost = connections.links.find(({ original, crossing }) =>
+    !crossing && (original.from === frame || original.to === frame))
+  if (lost) return failure('E_CONFLICT', 'This link joins the group to one of its own members.',
+    'Remove the link or point it at another part.', {
+      range: lost.edge?.range ?? inMarkdown(block, lost.original.linkRange),
+    })
+  return success({ parent, block, statements, id, path, ...selected.value, ...connections })
 }

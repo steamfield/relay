@@ -25,8 +25,9 @@ function parts(plan: Plan, parent: ParsedView, inside: ParsedView) {
   const holder = parent.nodes.find((node) => node.id === id)
   if (!holder?.inside || holder.label !== label || holder.group !== (group ?? null))
     return conflict(id, plan.parent.range)
-  const neighbors = new Set(plan.crossing.map(({ from, to }) => moved.has(from) ? to : from))
-  const frameEnd = frame && plan.links.some(({ original }) => original.from === frame || original.to === frame)
+  const neighbors = new Set<string>()
+  for (const { drawInside, crossing } of plan.links)
+    if (drawInside && crossing) neighbors.add(moved.has(crossing.from) ? crossing.to : crossing.from)
   for (const node of plan.parent.nodes) {
     const view = moved.has(node.id) ? inside : parent
     const copy = view.nodes.find((item) => item.id === node.id)
@@ -40,7 +41,7 @@ function parts(plan: Plan, parent: ParsedView, inside: ParsedView) {
   for (const name of neighbors)
     if (!inside.nodes.some((node) => node.id === name && node.outside))
       return conflict(name, plan.parent.range)
-  const expected = plan.parent.nodes.length + 1 + neighbors.size + (frameEnd ? 1 : 0)
+  const expected = plan.parent.nodes.length + 1 + neighbors.size
   if (parent.nodes.length + inside.nodes.length !== expected) return conflict(id, plan.parent.range)
 }
 
@@ -51,7 +52,7 @@ function groups(plan: Plan, parent: ParsedView, inside: ParsedView) {
     const copy = view.groups.find(({ id }) => id === group.id)
     const around = group.parent && plan.moved.has(group.parent) && group.parent !== plan.frame
     const enclosing = view === parent || around ? group.parent : undefined
-    if (!copy || copy.label !== group.label || copy.parent !== enclosing)
+    if (!copy || copy.label !== group.label || copy.parent !== enclosing || copy.direction !== group.direction)
       return conflict(group.id, group.range)
   }
   if (parent.groups.length + inside.groups.length !== plan.parent.groups.length - (plan.frame ? 1 : 0))
@@ -77,14 +78,12 @@ function links(plan: Plan, parent: ParsedView, inside: ParsedView) {
     list.splice(i, 1)
     return true
   }
-  for (const { edge, original, spacer, crossing, merged } of plan.links) {
+  for (const { edge, original, spacer, crossing, merged, drawInside } of plan.links) {
     const { from, to } = original
     const key = (ends = { from, to }) => edge ? linkKey(plan.parent, edge, ends)
       : JSON.stringify([ends.from, ends.to, spacer!.length])
-    const fromInside = plan.moved.has(from)
-    const toInside = plan.moved.has(to)
-    const missingInside = (fromInside || toInside) && !take(within, key())
-    const missingOutside = (!fromInside || !toInside) && !merged && !take(outside, key(crossing?.now))
+    const missingInside = drawInside && !take(within, key())
+    const missingOutside = (!drawInside || crossing) && !merged && !take(outside, key(crossing?.now))
     if (missingInside || missingOutside)
       return conflict(from + ' to ' + to, edge?.range ?? inMarkdown(plan.block, original.linkRange))
   }
@@ -120,7 +119,7 @@ export function verifyMove(document: Document, plan: Plan, edit: Extraction): Re
   const parent = run?.views.find(({ path }) => path === plan.path)
   const inside = run?.views.find(({ path }) => path === edit.view)
   if (!parent || !inside || errorsInRun(after, run).length || parent.direction !== plan.parent.direction ||
-    inside.direction !== plan.parent.direction)
+    inside.direction !== plan.direction)
     return conflict(plan.id, plan.parent.pathRange ?? plan.parent.range)
   return parts(plan, parent, inside) ?? groups(plan, parent, inside) ?? links(plan, parent, inside) ??
     otherViews(document, after, plan) ?? success(edit)
