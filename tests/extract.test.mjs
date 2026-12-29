@@ -61,7 +61,14 @@ test('three parts of a crowded system move into one, with every link still there
   assert.equal(root.views[0].nodes.find(({ id }) => id === 'dispatch').group, 'jobs')
   const { valid, findings } = value(await checkMarkdown(markdown))
   assert.equal(valid, true)
-  assert.deepEqual(findings, value(await checkMarkdown(dense)).findings)
+  const before = new Set(value(await checkMarkdown(dense)).findings.map(({ code }) => code))
+  for (const { code, severity } of findings) {
+    assert.notEqual(severity, 'error')
+    assert.ok(before.has(code), code)
+  }
+  assert.doesNotMatch(markdown, /^[ \t]*(bus|api|carrier)[ \t]*$/m)
+  const [overview] = compiled(markdown).blocks
+  assert.ok(overview.body.indexOf('bus --> dispatch') > overview.body.lastIndexOf('end'))
 })
 
 test('every line that names no moved part stays as it was written', () => {
@@ -111,14 +118,67 @@ test('identical links without a label become one, and any other pair stays two',
 
 test('a link that ends on a chosen group ends on the new part', () => {
   const source = shop('subgraph g[Jobs]', 'b[B] --> c[C]', 'end', 'a[A] -->|Start| g')
-  assert.deepEqual(views(moved(source, 'shop', ['g'], 'x').markdown).shop, { parts: ['a', 'x'], links: ['a > x: Start'] })
+  const { markdown, crossing } = moved(source, 'shop', ['g'], 'x')
+  assert.deepEqual(views(markdown), {
+    shop: { parts: ['a', 'x'], links: ['a > x: Start'] },
+    'shop.x': { parts: ['b', 'c'], links: ['b > c'] },
+  })
+  assert.deepEqual(crossing, [{ from: 'a', to: 'g', label: 'Start', now: { from: 'a', to: 'x' } }])
+})
+
+test('a link between a group and its own member has nowhere to move', () => {
+  const source = shop('subgraph g[Jobs]', 'b --> c', 'end', 'g -->|Start| b', 'a')
+  assert.deepEqual(refusal(source, 'shop', ['g'], 'x'), ['E_CONFLICT', '-->|Start|'])
+})
+
+test('the chosen group sets the direction inside and nested groups keep theirs', () => {
+  const source = shop('subgraph g[Jobs]', 'direction TB', 'subgraph h[Queue]', 'direction RL',
+    'b --> c', 'end', 'end', 'a --> g')
+  const [parent, inside] = compiled(moved(source, 'shop', ['g'], 'x').markdown).roots[0].views
+  assert.deepEqual([parent.direction, inside.direction, inside.groups[0].direction], ['LR', 'TB', 'RL'])
+})
+
+test('comments inside a chain stay above the rewritten statement', () => {
+  const source = shop('a[A] -->', '  %% why', '  %% what follows', 'b --> c')
+  const { markdown } = moved(source, 'shop', ['b'], 'x')
+  assert.match(markdown, /%% why\n\s*%% what follows\n\s*a\[A\]/)
+  assert.equal(markdown.match(/%% why/g).length, 1)
+})
+
+test('a named link that would lose its color inside stops the edit at the connector', () => {
+  const source = shop('a e1@--> b', 'b --> c', 'classDef hot stroke:#f00', 'class e1 hot')
+  assert.deepEqual(refusal(source, 'shop', ['b'], 'x'), ['E_CONFLICT', 'e1@-->'])
+})
+
+test('an invisible crossing keeps its spacing in the parent without adding a neighbor', () => {
+  const { markdown } = moved(shop('db ~~~ jobs', 'jobs --> q'), 'shop', ['jobs', 'q'], 'x')
+  const [parent, inside] = compiled(markdown).roots[0].views
+  assert.deepEqual(parent.spacers, [{ from: 'db', to: 'x', length: 1 }])
+  assert.equal(inside.spacers, undefined)
+  assert.deepEqual(views(markdown)['shop.x'], { parts: ['jobs', 'q'], links: ['jobs > q'] })
+})
+
+test('spaces around a new name are trimmed', () => {
+  const { markdown } = moved(shop('a --> b'), 'shop', ['b'], { id: 'x', label: '  Orders  ' })
+  const [parent] = compiled(markdown).roots[0].views
+  assert.equal(parent.nodes.find(({ id }) => id === 'x').label, 'Orders')
+})
+
+test('only the bare mention that keeps a part in its group stays', () => {
+  const source = shop('subgraph g[Group]', 'a --> b', 'a --> c', 'd --> b', 'end', 'd[Depot]')
+  const { markdown } = moved(source, 'shop', ['b'], 'x')
+  const { roots, blocks } = compiled(markdown)
+  assert.doesNotMatch(blocks[0].body, /^a$/m)
+  assert.match(blocks[0].body, /^d$/m)
+  const depot = roots[0].views[0].nodes.find(({ id }) => id === 'd')
+  assert.deepEqual([depot.label, depot.group], ['Depot', 'g'])
 })
 
 test('a kind moves with its part', () => {
-  const source = fence('flowchart LR\na --> b --> c', '%%@relay 1', '%%@view shop "Shop"', '%%@kind b store')
+  const source = fence('flowchart LR\na --> b --> c', '%%@relay 1', '%%@view shop "Shop"', '%%@kind b worker')
   const [parent, inside] = compiled(moved(source, 'shop', ['b'], 'x').markdown).roots[0].views
-  assert.equal(inside.nodes.find(({ id }) => id === 'b').kind, 'store')
-  assert.notEqual(parent.nodes.find(({ id }) => id === 'x').kind, 'store')
+  assert.equal(inside.nodes.find(({ id }) => id === 'b').kind, 'worker')
+  assert.notEqual(parent.nodes.find(({ id }) => id === 'x').kind, 'worker')
 })
 
 test('Windows lines, quoted names and brackets survive', () => {
@@ -134,8 +194,18 @@ test('an unnamed parent among other diagrams gets a name, and the diagram after 
   const other = fence('flowchart LR\np --> q')
   const { markdown, view } = moved(other + '\nText.\n\n' + fence('flowchart LR\na --> b --> c') + '\n' + other, 'diagram', ['b'], 'x', { root: 1 })
   const { roots } = compiled(markdown)
+  assert.equal(view, 'system.x')
+  assert.equal(roots[1].views[0].title, 'System')
   assert.deepEqual(roots.map(({ views }) => views.map(({ path }) => path)), [['diagram'], [view.split('.')[0], view], ['diagram']])
   assert.ok(markdown.startsWith(other + '\nText.\n') && markdown.endsWith('\n' + other))
+})
+
+test('an unnamed parent uses its title and the next free number', () => {
+  const first = fence('flowchart LR\np --> q', '%%@relay 1', '%%@view order-flow "Other"')
+  const source = first + '\n' + fence('---\ntitle: Order Flow\n---\nflowchart LR\na --> b', '%%@relay 1')
+  const { markdown, view } = moved(source, 'diagram', ['b'], 'x', { root: 1 })
+  assert.equal(view, 'order-flow2.x')
+  assert.equal(compiled(markdown).roots[1].views[0].title, 'Order Flow')
 })
 
 const story = ['%%@step go "Go"', '%%@send a -> b "Go"']
@@ -153,6 +223,8 @@ for (const [what, source, parts, into, expected, options] of [
   ['a view that isn’t there', named(), ['b'], 'x', ['E_REFERENCE', undefined], { view: 'shop.nope' }],
   ['an ID in use', named(), ['b'], 'c', ['E_CONFLICT', 'c']],
   ['a malformed ID', named(), ['b'], 'two words', ['E_INPUT', undefined]],
+  ['an embedded parent', shop('mermaid part["Inside"] {', 'flowchart LR', 'a --> b --> c', '}'),
+    ['b'], 'x', ['E_UNSUPPORTED', 'part'], { view: 'shop.part' }],
   ['a diagram in a quote', named().replace(/^(?=.)/gm, '> '), ['b'], 'x', ['E_UNSUPPORTED', undefined]],
   ['a diagram in a list', '- One\n\n' + named().replace(/^(?=.)/gm, '  '), ['b'], 'x', ['E_UNSUPPORTED', undefined]],
   ['a sequence', fence('sequenceDiagram\n%%@relay 1\n%%@view shop "Shop"\na->>b: Hi\nb->>c: Yo'), ['b'], 'x', ['E_UNSUPPORTED', undefined]],

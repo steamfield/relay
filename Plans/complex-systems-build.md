@@ -184,7 +184,7 @@ Following connections: a click, tap or Enter on a part of a still flowchart keep
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/extract/, tests/extract.test.mjs | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2a | extract tests pass |
+| a | M | src/author/extract/, tests/extract.test.mjs | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-2a | extract tests pass |
 | b | M | src/author/add-inside.ts, src/author/relabel.ts, src/author/relabel-text.ts, tests/add-inside.test.mjs, tests/relabel.test.mjs | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-2b | its tests pass |
 | c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, src/render/drawing.ts, src/reader/place.ts, scripts/bundles.mjs, tests/trace-controls.test.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-2c | its tests and bundle limits pass |
 
