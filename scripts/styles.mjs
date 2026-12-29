@@ -62,7 +62,7 @@ await writeFile(
 )
 
 // Keep the static stylesheet independently usable on sites that opt out of enhancement.
-const interactive = ['player/player.css', 'player/controls.css', 'explorer/explorer.css', 'player/gantt.css', 'player/gantt-tags.css']
+const interactive = ['player/player.css', 'player/controls.css', 'explorer/explorer.css', 'player/gantt.css', 'player/gantt-tags.css', 'player/trace.css']
 await writeFile(
   'dist/player/interactive.css',
   (await Promise.all(interactive.map((path) => readFile('src/' + path, 'utf8')))).join('\n'),

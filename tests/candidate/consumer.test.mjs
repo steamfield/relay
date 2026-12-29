@@ -21,7 +21,7 @@ const entries = {
   './layout': ['layout'],
   './link': ['LONG_LINK', 'decodeLink', 'destinationOf', 'diagramsOf', 'encodeLink', 'fenceInLink', 'isLink'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'skippedIn', 'tokenAt'],
-  './author': ['checkMarkdown', 'chooseView', 'completionsAt', 'describe', 'drawView', 'explainAt', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'skippedLine', 'summarize'],
+  './author': ['addInside', 'checkMarkdown', 'chooseView', 'completionsAt', 'describe', 'drawView', 'explainAt', 'extractParts', 'partAt', 'partsNamed', 'relabelPart', 'renamePart', 'renderSheet', 'skippedLine', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
@@ -67,7 +67,7 @@ import { frameAt, type Frame } from '@steamfield/relay/story'
 import { layout } from '@steamfield/relay/layout'
 import { decodeLink } from '@steamfield/relay/link'
 import { compileDocument, type Document } from '@steamfield/relay/markdown'
-import { checkMarkdown, partAt, renamePart, renderSheet, type PartName, type Rename, type Sheet, type Summary } from '@steamfield/relay/author'
+import { checkMarkdown, partAt, renamePart, renderSheet, type PartName, type Edited, type Sheet, type Summary } from '@steamfield/relay/author'
 import { encodeScene, type ViewIndex } from '@steamfield/relay/payload'
 import { renderSvg, type SvgOptions } from '@steamfield/relay/render'
 import { mount, type Controller } from '@steamfield/relay/player'
@@ -102,7 +102,7 @@ export const report: Result<ValidationReport> = validateDocument('text')
 export const summary: Promise<Result<Summary>> = checkMarkdown('text')
 export const sheet = ({ roots }: Publication): Result<Sheet> => renderSheet(roots, { layout: 'compact', column: 640 })
 export const part = (source: Document): PartName | undefined => partAt(source, 0)
-export const renamed = (source: Document, name: PartName): Result<Rename> => renamePart(source, name, 'next')
+export const renamed = (source: Document, name: PartName): Result<Edited> => renamePart(source, name, 'next')
 export const plugin = remarkRelay
 export const scope = (index: ViewIndex): string => index.scope
 export const player = (element: HTMLElement): Result<Controller> => mount(element, { loop: true })
@@ -111,7 +111,7 @@ export const reader = (element: HTMLElement): Result<Reader> => mountReader(elem
 export const article = (element: HTMLElement): Result<Mounted> => mountArticle(element)
 // Declarations that fell back to any would accept every line above.
 type IsAny<T> = 0 extends 1 & T ? true : false
-type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['mode']> | IsAny<ThemeName> | IsAny<OwnTheme> | IsAny<Theme> | IsAny<Look> | IsAny<Controller> | IsAny<Sheet> | IsAny<Rename> ? never : true
+type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['mode']> | IsAny<ThemeName> | IsAny<OwnTheme> | IsAny<Theme> | IsAny<Look> | IsAny<Controller> | IsAny<Sheet> | IsAny<Edited> ? never : true
 export const allTyped: AllTyped = true
 `
 

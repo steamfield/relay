@@ -1,62 +1,15 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
 import { failure, success, type Result, type Span } from '../contract.js'
-import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
-import { outerSource } from '../source/mermaid/embeds.js'
+import { compileDocument, type Document, type Root } from '../markdown/index.js'
 import { generatedNameProblem } from '../markdown/views.mjs'
 import { idsIn, join, parentOf, segment, spelledPath } from '../paths.js'
 import { isPath } from '../payload/check.js'
 import type { ParsedView } from '../source/index.js'
-import { namesRun } from './changes.js'
+import { applyEdits, errorsIn, errorsInRun, type Edited } from './edits.js'
 import { meaningOf, type Spelling } from './meaning.js'
 import { checkMentions, mentionsIn, spellMention, type Mention, type PartName } from './mentions.js'
 
-/** One replacement in the Markdown a rename started from. */
-export interface Edit {
-  range: Span
-  text: string
-}
-/** A finished rename. */
-export interface Rename {
-  /** The document with every edit applied. */
-  markdown: string
-  /** In source order, without overlaps. */
-  edits: Edit[]
-}
 const AS_WRITTEN: Spelling = { id: (_, id) => id, path: (path) => path }
-const DECLARES_ROOT = /^[ \t]*%%@view[ \t]+(?:"(?:[^"\\\n]|\\["\\])+"|[\w-]+)(?=\s|$)/m
-const DECLARES_VIEW = /^[ \t]*%%@view(?=\s|$)/m
-
-/**
- * Returns the fences of a run, including the ones its `views` leave out. A fence that lost its view
- * declaration ends the run, but the views after it may still name parts of this one.
- */
-function fencesOf(document: Document, run: Root): Block[] {
-  const [root] = run.views
-  const first = document.blocks.findIndex((block) => block.range.start === root.fence.start)
-  const following = run.index ? document.blocks.slice(first + 1) : []
-  const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(outerSource(block.body)))
-  const touching = end < 0 ? following : following.slice(0, end)
-  return [document.blocks[first], ...touching.filter((block) => DECLARES_VIEW.test(outerSource(block.body)))]
-}
-
-const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
-  diagnostics.filter(
-    (found) =>
-      // A problem in an ordinary fence can be a warning, and it still leaves a view unread.
-      found.code.startsWith('E_') &&
-      found.range &&
-      found.range.start >= range.start &&
-      found.range.start < range.end,
-  )
-
-/** A failed plan may have no view or mentions left to inspect. */
-function errorsBeforeRename(document: Document, run: Root) {
-  const fences = new Set(fencesOf(document, run))
-  return document.blocks.flatMap((block) => {
-    const errors = errorsIn(document, block)
-    return errors.length && (fences.has(block) || namesRun(block.body, run)) ? errors : []
-  })
-}
 
 const holderOf = (view: ParsedView | undefined, id: string) =>
   view && [...view.nodes, ...view.groups].find((item) => item.id === id)
@@ -76,16 +29,6 @@ function spellingAfter(family: Mention[], next: string): Spelling {
       return edited
     },
   }
-}
-
-function applied(markdown: string, edits: Edit[]): string {
-  let copied = 0
-  const pieces = edits.map(({ range, text }) => {
-    const piece = markdown.slice(copied, range.start) + text
-    copied = range.end
-    return piece
-  })
-  return pieces.join('') + markdown.slice(copied)
 }
 
 /** Says why the edited document can't stand, given the first view that no longer means the same. */
@@ -150,7 +93,7 @@ function verify(
  * views that draw it as a neighbor, `%%@same` and plans. Returns an error and no text when any other part
  * would change, when the new ID is taken or malformed, or when the run has an error in it.
  */
-export function renamePart(document: Document, part: PartName, next: string): Result<Rename> {
+export function renamePart(document: Document, part: PartName, next: string): Result<Edited> {
   if (!part)
     return failure(
       'E_INPUT',
@@ -166,7 +109,7 @@ export function renamePart(document: Document, part: PartName, next: string): Re
     )
   const run = document.roots[part.root]
   if (!run) return unknown()
-  const errors = errorsBeforeRename(document, run)
+  const errors = errorsInRun(document, run)
   if (errors.length) return { ok: false, diagnostics: errors }
 
   const mentions = mentionsIn(document, run)
@@ -192,6 +135,6 @@ export function renamePart(document: Document, part: PartName, next: string): Re
     range: mention.range,
     text: spellMention(markdown, mention, next),
   }))
-  const verified = verify(document, run, family, next, applied(markdown, edits))
+  const verified = verify(document, run, family, next, applyEdits(markdown, edits))
   return verified.ok ? success({ markdown: verified.value, edits }) : verified
 }
