@@ -10,7 +10,7 @@ const ordinary = "~~~mermaid\nflowchart LR\nA --> B\n~~~\n";
 const broken = "~~~mermaid\nflowchart LR\na[Shop --> b\n~~~\n";
 const clean = { code: 0, stderr: "", stdout: "1 file, 1 diagram, 0 errors, 0 warnings.\n" };
 
-test("a literal bracketed name wins over a pattern and journey is ignored", async () => {
+test("a literal bracketed name wins over a pattern and journey is listed without a warning", async () => {
   const cwd = await folder({
     "[old].md": `${ordinary}\n~~~mermaid\njourney\ntitle Day\n~~~\n`,
     "o.md": broken,
@@ -19,7 +19,7 @@ test("a literal bracketed name wins over a pattern and journey is ignored", asyn
     code: 0,
     stderr: "",
     stdout:
-      "[old].md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72\n",
+      "[old].md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328\n\n[old].md:6 skipped journey. Relay doesn’t draw this type of diagram.\n",
   });
 });
 
@@ -77,6 +77,8 @@ test("JSON lists empty and oversized files with their own outcomes", async () =>
       {
         file: "a.md",
         version: 1,
+        phoneWidth: 328,
+        skipped: [],
         column: 1088,
         valid: false,
         message: "No diagrams found. Add a mermaid fence with a diagram Relay draws.",
@@ -128,7 +130,7 @@ test.each([
 test("a warning by itself fails a folder only in strict mode", async () => {
   const cwd = await folder({ "bad.md": broken });
   const stdout =
-    "bad.md: Relay can’t draw the diagrams here. The warnings say why.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
+    "bad.md: Relay can’t draw the diagrams here. The warnings say why.\n\nbad.md:1 skipped flowchart. Unclosed node label: the `[` has no closing `]`.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
   expect(await relay(["check", "."], { cwd })).toEqual({ code: 0, stderr: "", stdout });
   expect(await relay(["check", ".", "--strict"], { cwd })).toEqual({ code: 1, stderr: "", stdout });
 });
@@ -195,7 +197,7 @@ test.skipIf(process.platform === "win32")("a named pipe is read like a file", as
     code: 0,
     stderr: "",
     stdout:
-      "pipe: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72\n",
+      "pipe: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328\n",
   });
 });
 
@@ -221,3 +223,13 @@ test.skipIf(process.getuid?.() === 0)(
     }
   },
 );
+
+test("a folder lists skipped fences even without findings", async () => {
+  const cwd = await folder({ "mixed.md": `${ordinary}~~~mermaid\narchitecture-beta\n~~~\n` });
+  expect(await relay(["check", "."], { cwd })).toEqual({
+    code: 0,
+    stderr: "",
+    stdout:
+      "mixed.md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328\n\nmixed.md:5 skipped architecture-beta. Relay doesn’t draw this type of diagram.\n\n1 file, 1 diagram, 0 errors, 0 warnings.\n",
+  });
+});

@@ -37,7 +37,7 @@ const REFUSED: Line[] = [
 const ACCEPTED: Line[] = [
   "docs/checkout.md: 1 diagram, 6 parts, checked for a 1088 px column",
   "",
-  "  checkout   6 parts   1086 x 332   phone 288 x 529",
+  "  checkout   6 parts   1086 x 332   phone 288 x 529 of 328",
 ];
 
 const ask = (text: string): Beat => ({ step: { kind: "user", text } });

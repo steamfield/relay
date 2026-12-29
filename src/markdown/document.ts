@@ -88,7 +88,8 @@ function revisionOf(source: string) {
   return 'r' + (h1 >>> 0).toString(36) + '-' + (h2 >>> 0).toString(36)
 }
 
-const mostFences = 50
+/** The most fences of each kind, Relay's and ordinary, that one document can hold. */
+export const mostFences = 50
 
 /** Ordinary fences have a limit of their own, so they never use up the one for Relay's. */
 const tooManyOrdinary = (range: Span): Diagnostic => ({

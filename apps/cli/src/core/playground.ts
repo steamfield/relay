@@ -1,10 +1,14 @@
 /** Where Playground is, and the links that open a document there. Plain functions, so the MCP server uses them too. */
 
 import type { Result } from "@steamfield/relay";
+import type { Destination } from "@steamfield/relay/link";
+import type { Skipped, skippedIn } from "@steamfield/relay/markdown";
+import type { PreparedView } from "@steamfield/relay/publish";
 
 /** The public Playground. */
 const builtIn = "https://relay.steamfield.io/playground/";
 
+/** A usable address or a repair for the configured address. */
 export type Playground = { url: string } | { message: string; repair: string };
 
 const isLocal = ({ protocol, hostname }: URL) =>
@@ -27,9 +31,9 @@ export function playgroundAt(address = builtIn): Playground {
   return { url: url.href };
 }
 
-/** A shareable address and the number of skipped ordinary diagrams. */
+/** A shareable address and the fences left out of it. */
 export interface Link {
-  omitted: number;
+  omitted: Skipped[];
   url: string;
   length: number;
   /** Some chat apps would cut it. */
@@ -45,25 +49,42 @@ export interface Link {
 export async function linkTo(
   playground: string,
   markdown: string,
-  findings: readonly { code: string; block?: number }[],
+  findings: Parameters<typeof skippedIn>[1],
+  destination?: { view: PreparedView; step?: string },
 ): Promise<Result<Link>> {
-  const [{ compileDocument }, { diagramsOf, encodeLink, LONG_LINK }] = await Promise.all([
-    import("@steamfield/relay/markdown"),
-    import("@steamfield/relay/link"),
-  ]);
+  const [{ compileDocument, skippedIn }, { diagramsOf, encodeLink, fenceInLink, LONG_LINK }] =
+    await Promise.all([import("@steamfield/relay/markdown"), import("@steamfield/relay/link")]);
   // check selects diagrams the same way, so a link holds the ones it lists.
   const document = compileDocument(markdown, { mode: "warn" });
   if (!document.ok) return document;
-  const failed = new Set(
-    findings.filter(({ code }) => code.startsWith("E_")).map(({ block }) => block),
-  );
+  const omitted = skippedIn(document.value, findings);
   const blocks = document.value.blocks.map((block, index) =>
-    block.lenient && failed.has(index + 1) ? { ...block, disposition: "fallback" as const } : block,
+    block.lenient && omitted.some((item) => item.block === index + 1)
+      ? { ...block, disposition: "fallback" as const }
+      : block,
   );
-  const omitted = blocks.filter(
-    ({ lenient, disposition }) => lenient && disposition === "fallback",
-  ).length;
-  const fragment = await encodeLink(diagramsOf({ ...document.value, blocks }));
+  const kept = { ...document.value, blocks };
+  let start: Destination | undefined;
+  if (destination) {
+    const { view, step } = destination;
+    const index = blocks.findIndex((block) => block.range.start === view.fence.start);
+    const fence = fenceInLink(kept, index);
+    if (fence === undefined)
+      return {
+        ok: false,
+        diagnostics: [
+          {
+            code: "E_REFERENCE",
+            severity: "error",
+            range: view.range,
+            message: "This view was left out of the link.",
+            repair: "Choose a view Relay can draw.",
+          },
+        ],
+      };
+    start = { fence, view: view.scene.path, step };
+  }
+  const fragment = await encodeLink(diagramsOf(kept), start);
   if (!fragment.ok) return fragment;
   const url = `${playground}#${fragment.value}`;
   return { ok: true, value: { omitted, url, length: url.length, long: url.length > LONG_LINK } };

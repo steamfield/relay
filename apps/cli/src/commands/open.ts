@@ -1,7 +1,9 @@
+/** Opens a Playground link in a browser. */
 import { Command } from "effect/cli";
 import { open } from "../core/link";
-import { file } from "./inputs";
+import { linkInputs } from "./link";
 
-export const openCommand = Command.make("open", { file }, open).pipe(
+/** Opens the document at the requested view and step. */
+export const openCommand = Command.make("open", linkInputs, open).pipe(
   Command.withDescription("Open the file’s diagrams in Playground, in your browser."),
 );

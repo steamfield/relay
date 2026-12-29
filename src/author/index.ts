@@ -4,7 +4,7 @@
  */
 export { checkMarkdown, summarize } from './summary.js'
 export { chooseView } from './choose-view.js'
-export { describe } from './describe.js'
+export { describe, skippedLine } from './describe.js'
 export { drawView, renderSheet } from './sheet.js'
 export { partAt, partsNamed } from './mentions.js'
 export { completionsAt } from './complete.js'

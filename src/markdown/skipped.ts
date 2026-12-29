@@ -1,5 +1,5 @@
 /** Lists the Mermaid fences a document holds that Relay left undrawn, so nobody has to notice what's missing. */
-import type { Document } from './document.js'
+import { mostFences, type Document } from './document.js'
 
 /** One Mermaid fence without a drawing. */
 export interface Skipped {
@@ -14,6 +14,12 @@ export interface Skipped {
 }
 /** What preparing the document found. A layout can fail after the source was read. */
 type Findings = readonly { code: string; message: string; repair?: string; block?: number }[]
+
+/** Why an ordinary fence without an error of its own has no drawing. */
+const pastTheLimit = {
+  reason: 'Relay reads the first ' + mostFences + ' ordinary Mermaid diagrams in a document, and this one comes later.',
+  repair: 'Divide the document.',
+}
 
 /** Finds the first word after any front matter, directives and comments. */
 function typeOf(body: string): string {
@@ -41,7 +47,8 @@ export function skippedIn({ blocks, diagnostics, mode }: Document, findings: Fin
           found.range.start >= range.start && found.range.start < range.end,
       )
     if (disposition === 'preserve') return [{ ...at, reason: 'Relay doesn’t draw this type of diagram.' }]
-    if (!failed || !(disposition === 'fallback' || (lenient && disposition === 'selected'))) return []
-    return [{ ...at, reason: failed.message, repair: failed.repair }]
+    if (failed && (disposition === 'fallback' || (lenient && disposition === 'selected')))
+      return [{ ...at, reason: failed.message, repair: failed.repair }]
+    return lenient && disposition === 'fallback' ? [{ ...at, ...pastTheLimit }] : []
   })
 }

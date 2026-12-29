@@ -40,6 +40,13 @@ test('a fence for another renderer isn’t listed when only marked fences are re
   assert.deepEqual(await skipped(read('mixed'), false), [])
 })
 
+test('ordinary fences past the limit are each listed', async () => {
+  const found = await skipped(Array.from({ length: 52 }, () => drawn).join('\n'))
+  assert.deepEqual(found.map(({ block, type }) => [block, type]), [[51, 'flowchart'], [52, 'flowchart']])
+  assert.match(found[0].reason, /first 50/)
+  assert.equal(found[0].repair, 'Divide the document.')
+})
+
 test('a fence with a Relay error is reported as an error and not as skipped', async () => {
   const summary = value(await checkMarkdown(fence('flowchart LR\na --> b[(c)\n%%@relay 1'), 1088, { plain: 'warn' }))
   assert.equal(summary.valid, false)

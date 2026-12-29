@@ -54,7 +54,7 @@ test('diagrams reports both sizes of the 26-task plan and pictures every section
   const file = join(import.meta.dirname, '../Examples/plan-long.md')
   const args = [script, file, '--phone', '--out', folder]
   const stdout = execFileSync(process.execPath, args, { encoding: 'utf8' })
-  assert.match(stdout, /^ +plan +26 tasks +[1-9]\d* x [1-9]\d* +phone +[1-9]\d* x 2868$/m)
+  assert.match(stdout, /^ +plan +26 tasks +[1-9]\d* x [1-9]\d* +phone +[1-9]\d* x 2868 of 328$/m)
   const height = readFileSync(join(folder, 'plan.png')).readUInt32BE(20)
   assert.ok(height >= 2868, `plan.png is only ${height} px tall`)
 })

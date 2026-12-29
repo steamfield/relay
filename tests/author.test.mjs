@@ -35,8 +35,8 @@ test('a nested document reads as a tree, then where a drawing turned and how to 
   const text = describe('shop.md', await checked(shop, NARROW))
   const [heading, , outer, inner, , warning, repair, ...rest] = text.split('\n')
   assert.equal(heading, 'shop.md: 2 diagrams, 6 parts, checked for a 640 px column')
-  assert.match(outer, /^ {2}shop +3 parts +\d+ x \d+ +phone \d+ x \d+$/)
-  assert.match(inner, /^ {4}shop\.orders +3 parts +\d+ x \d+ +phone \d+ x \d+ +turned, needs \d+$/)
+  assert.match(outer, /^ {2}shop +3 parts +\d+ x \d+ +phone \d+ x \d+ of 328$/)
+  assert.match(inner, /^ {4}shop\.orders +3 parts +\d+ x \d+ +phone \d+ x \d+ of 328 +turned, needs \d+$/)
   assert.match(warning, /^shop\.md:16 warning W_FOLD Orders is written left to right but drawn top to bottom\./)
   assert.match(repair, /^ {2}To save \d+ px, shorten a name or subtitle, .*Business rules/)
   assert.deepEqual(rest, [])
@@ -47,6 +47,7 @@ test('a program gets the same facts as data', async () => {
   assert.deepEqual(whole, {
     version: 1,
     column: NARROW,
+    phoneWidth: 328,
     valid: true,
     message: 'All selected diagrams are valid.',
     parts: 6, skipped: [],

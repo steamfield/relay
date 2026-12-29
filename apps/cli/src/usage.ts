@@ -4,14 +4,16 @@ import { themeNames } from "./core/themes";
 
 const theme = `[--theme ${themeNames.join("|")}]`;
 
+const start = "[--view <path|line N>] [--step <id>]";
+
 const commands: Record<string, string> = {
   check: "<file|folder|pattern>... [--width <px>] [--strict] [--json]",
   guide: "[topic] [--json]",
   preview: `<file|folder|pattern>... [--port <n>] [--no-open] ${theme} [--json]`,
   sheet: `<file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] ${theme} [--json]`,
   rename: "<file> <path.to.part> <new-id> [--line <n>] [--json]",
-  link: "<file> [--json]",
-  open: "<file> [--json]",
+  link: `<file> ${start} [--json]`,
+  open: `<file> ${start} [--json]`,
   "skill install": "[--project] [--force] [--print] [--json]",
   mcp: "",
 };

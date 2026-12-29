@@ -56,7 +56,7 @@ function describeMany(
   const lines: string[] = [];
   for (const entry of files) {
     if ("error" in entry) lines.push(`${entry.file}: ${entry.error.message} ${entry.error.repair}`);
-    else if (entry.findings.length) lines.push(describe(entry.file, entry));
+    else if (entry.findings.length || entry.skipped.length) lines.push(describe(entry.file, entry));
   }
   const counts = Object.entries(totals).map(
     ([word, count]) => `${count} ${count === 1 ? word.slice(0, -1) : word}`,

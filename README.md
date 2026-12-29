@@ -49,7 +49,7 @@ npx -y @steamfield/relay check checkout.md
 ```text
 checkout.md: 1 diagram, 3 parts, checked for a 1088 px column
 
-  line 3   3 parts   752 x 83   phone 168 x 287
+  line 3   3 parts   752 x 83   phone 168 x 287 of 328
 ```
 
 The diagram on line 3 has no mistakes, and you see its size on a wide page and on a phone. A misspelled ID gets an error with its line and the IDs you could have meant.

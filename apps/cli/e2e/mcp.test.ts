@@ -62,7 +62,7 @@ test("missing Chrome still gives findings and a link on protocol-only stdout, th
   expect((await lines.next()).done).toBe(true);
   const message = `document: 1 diagram, 2 parts, checked for a 1088 px column
 
-  line 1   2 parts   404 x 72   phone 224 x 72
+  line 1   2 parts   404 x 72   phone 224 x 72 of 328
 
 There is no picture. Relay found no browser to take pictures with. It looked for ${chrome}. Install Chrome or Edge, or set CHROME_PATH to where one is.
 
@@ -72,7 +72,15 @@ Open it in Playground. Anyone with this link can read the diagrams and the comme
     id: 2,
     result: {
       content: [{ type: "text", text: expect.stringContaining(message) }],
-      structuredContent: expect.objectContaining({ valid: true, parts: 2, findings: [] }),
+      structuredContent: expect.objectContaining({
+        valid: true,
+        parts: 2,
+        findings: [],
+        skipped: [],
+        phoneWidth: 328,
+        picture: { view: "diagram", line: 1, layout: "wide", drawn: false },
+        link: expect.stringMatching(/\?fence=1&view=diagram$/),
+      }),
     },
   });
   expect(
