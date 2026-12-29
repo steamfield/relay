@@ -1,6 +1,6 @@
 /** Relay's own look with choices a team changed. */
 import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
-import { checkCombinations, contrast } from './theme-mixes.mjs'
+import { contrast } from './theme-mixes.mjs'
 
 checkTheme({ from: 'switchboard', font: 'rubik' }, {
   [contrast]: [
@@ -10,4 +10,3 @@ checkTheme({ from: 'switchboard', font: 'rubik' }, {
     /, pie, dark, .*, picture: only \d+% of a line can be seen \(stroke\)$/,
   ],
 })
-checkCombinations('switchboard')

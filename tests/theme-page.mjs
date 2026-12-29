@@ -59,14 +59,17 @@ function colorOf(written) {
 const hexOf = (color) => '#' + [0, 8, 16].map((by) => ((color >> by) & 255).toString(16).padStart(2, '0')).join('')
 
 /** Points along an outline, with the direction across it. */
-function along(shape, gap) {
+function along(shape, gap, withDirection = true) {
   const length = shape.getTotalLength()
   const matrix = shape.getScreenCTM()
   const place = (at) => shape.getPointAtLength(at).matrixTransform(matrix)
   const count = Math.max(8, Math.ceil(length / gap))
   return Array.from({ length: count }, (_, i) => {
     const at = ((i + 0.5) / count) * length
-    const [{ x, y }, a, b] = [place(at), place(Math.max(0, at - 0.5)), place(Math.min(length, at + 0.5))]
+    const { x, y } = place(at)
+    if (!withDirection) return { x, y }
+    const a = place(Math.max(0, at - 0.5))
+    const b = place(Math.min(length, at + 0.5))
     const size = Math.hypot(b.x - a.x, b.y - a.y) || 1
     return { x, y, across: [(a.y - b.y) / size, (b.x - a.x) / size] }
   })
@@ -178,7 +181,7 @@ function looseEnds(svg, own, shot, links) {
       const part = own.querySelector(`[data-node="${name}"], [data-group="${name}"]`)
       // A stack has the outlines of its sheets too.
       const lines = [...part.querySelectorAll('.face, [data-stroke]:not(text)')].filter((line) => line.getTotalLength)
-      outlines.set(id, lines.flatMap((line) => along(line, 1)))
+      outlines.set(id, lines.flatMap((line) => along(line, 1, false)))
     }
     return outlines.get(id)
   }

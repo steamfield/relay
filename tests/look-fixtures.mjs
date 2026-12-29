@@ -30,24 +30,24 @@ const placesOf = (svg) => [...svg.matchAll(/<text ([^>]*)>(.*?)<\/text>|<g data-
     ? tag.match(/ (?:data-node|data-group|transform|x|y|width|height)="[^"]*"/g)
     : [...attributes.match(/ [xy]="[^"]*"/g), words])
 /** The corners each link turns at, and its two ends. A turn has its corner as the control point of the curve. */
-const routesOf = (svg) => [...svg.matchAll(/<g data-route="([^"]*)"[^>]*><path d="([^"]*)"/g)].map(([, key, d]) => {
+export const routesOf = (svg) => [...svg.matchAll(/<g data-route="([^"]*)"[^>]*><path d="([^"]*)"/g)].map(([, key, d]) => {
   const points = [...d.matchAll(/([MLQ])([^MLQ]*)/g)].map(([, command, at]) => ({ command, at: numbersIn(at).slice(0, 2) }))
   return { key, corners: points.filter(({ command }) => command === 'Q').map(({ at }) => at), ends: [points[0].at, points.at(-1).at] }
 })
 /** A link keeps its corners. Its ends move along it, because a larger head needs more room, but never past 20 px. */
-export function sameRoutes(after, before) {
-  const [drawn, first] = [routesOf(after), routesOf(before)]
-  assert.deepEqual(drawn.map(({ key, corners }) => [key, corners]), first.map(({ key, corners }) => [key, corners]))
+export function sameRoutes(drawn, first, where = '') {
+  assert.deepEqual(drawn.map(({ key, corners }) => [key, corners]), first.map(({ key, corners }) => [key, corners]),
+    where ? `A route changed its corners. ${where}` : undefined)
   for (const [i, { key, ends }] of drawn.entries()) for (const [j, [x, y]] of ends.entries()) {
     const [wasX, wasY] = first[i].ends[j]
-    assert.ok(Math.min(Math.abs(x - wasX), Math.abs(y - wasY)) < 0.01, `${key} leaves its line`)
-    assert.ok(Math.hypot(x - wasX, y - wasY) <= 20, `${key} ends somewhere else`)
+    assert.ok(Math.min(Math.abs(x - wasX), Math.abs(y - wasY)) < 0.01, `${key} leaves its line. ${where}`)
+    assert.ok(Math.hypot(x - wasX, y - wasY) <= 20, `${key} ends somewhere else. ${where}`)
   }
 }
 /** Nothing in a drawing is anywhere else than before. */
 export function samePlaces(after, before) {
   assert.deepEqual(placesOf(after), placesOf(before))
-  sameRoutes(after, before)
+  sameRoutes(routesOf(after), routesOf(before))
   assert.equal(/viewBox="[^"]*"/.exec(after)[0], /viewBox="[^"]*"/.exec(before)[0])
 }
 /** Every value of a number attribute, in the order it's written. */

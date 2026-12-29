@@ -21,8 +21,8 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run check` | Types only |
 | `npm run build && node --test tests/<file>.test.mjs` | One test file, where the hosts in `.rr.yaml` aren't all set up |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
-| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `prod` (Ubuntu), `m4-mini` and `m1-mini` (macOS), which is where to run them. `rr page-unit <file>` and `rr cli-unit <file>` do the same for the landing page's and the command's unit tests, `rr cli-e2e` and `rr page-worker` for their other tests |
-| `rr library` | Every library test, split over those hosts |
+| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `m4-mini`, `m1-mini` (macOS) and `prod` (Ubuntu), which is where to run them. `rr page-unit <file>` and `rr cli-unit <file>` do the same for the landing page's and the command's unit tests, `rr cli-e2e` and `rr page-worker` for their other tests |
+| `rr t` or `rr library`, `rr page` | Every library test or every landing browser spec, split over those hosts |
 | `rr gate` | Every gate at once, split over those hosts. The way to run them when the work is finished |
 | `rr verify`, `rr cli`, `rr landing` | One gate, whole, on `prod` |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
@@ -35,7 +35,11 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 | `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
-Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so start it in the background with a longer limit than that. Never unlock the host to get in sooner. `rr hook` (set up in `.claude/settings.json` and `.codex/hooks.json`) refuses a local test run, whole or one file, and names the `rr` command to use. `RR_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
+Run tests with [`rr`](.rr.yaml) 0.31.3 or newer, not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so give the background command a longer limit, e.g. `timeout -k 15s 65m rr gate`. If a host stops responding, use `rr ps` and retry a focused run with `--host` on a reachable host. Never unlock the host to get in sooner. `rr hook` (set up in `.claude/settings.json` and `.codex/hooks.json`) refuses a local test run, whole or one file, and names the `rr` command to use. `RR_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
+
+While editing, pass files. Put runner flags after `--`, as in `rr t -- --test-name-pattern='a folder' tests/architecture.test.mjs` or `rr page -- e2e/docs.spec.ts --project=phone`. Paths for the site and command start in their app. For several slow files use `rr t --shards 3 tests/blocks.test.mjs tests/press.test.mjs tests/transit.test.mjs`. Use at most one shard per file with Node.
+
+For a short result, use `rr t --no-phases tests/architecture.test.mjs >/dev/null`. Keep stderr. Read `details.summary` and `details.failures` in the result, and check `no_tests` even on exit 0. A parallel failure names the shard, its `tests` and its `log_file`. Read that log before rerunning just the failing file. For a build error, the log has the compiler output.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 

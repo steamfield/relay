@@ -2,12 +2,12 @@
  * The checks every theme has to pass, whatever it looks like. `checkTheme('press')` in a test file runs all of them.
  *
  * A drawing in a theme is held against the same drawing in Relay's own look, and against the pixels Chromium shows.
- * Importing this file starts one browser with a few pages, and closes them when the tests are done.
+ * Only checks that measure a drawing need the browser. The combination tests use the SVG alone.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
-import { after, before, test } from 'node:test'
+import { after, test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
@@ -22,8 +22,8 @@ const css = ['figure', 'interactive']
 
 const free = []
 const waiting = []
-let browser
-before(async () => {
+let browser, opening
+async function openBrowser() {
   browser = await chromium.launch()
   const bundle = await build({
     stdin: {
@@ -48,11 +48,12 @@ before(async () => {
     await page.waitForFunction(() => window.relay)
     free.push(page)
   }
-})
+}
 after(() => browser?.close())
 
 /** Runs work on the next free page. */
 async function onPage(work) {
+  await (opening ??= openBrowser())
   const page = free.pop() ?? await new Promise((resolve) => waiting.push(resolve))
   try {
     return await work(page)

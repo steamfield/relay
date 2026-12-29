@@ -46,8 +46,9 @@ function engine(editor) {
  * and every element with an ID out of its drawing.
  *
  * @param late - Whether Relay's script runs before VS Code has written the page.
+ * @param playback - Install the clock before the player schedules its first frame.
  */
-async function preview(t, markdown, { late = false } = {}) {
+async function preview(t, markdown, { late = false, playback = false } = {}) {
   const editor = launch(t, { markdown })
   const html = engine(editor)
   const page = await browser.newPage({ viewport: { width: 700, height: 900 } })
@@ -68,6 +69,7 @@ async function preview(t, markdown, { late = false } = {}) {
       body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'; font-src 'self'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
     })
   })
+  if (playback) await page.clock.install()
   await page.goto('https://preview.test/')
   if (late) await page.evaluate((body) => document.body.insertAdjacentHTML('beforeend', body), body)
   return {
@@ -115,13 +117,20 @@ test('an edit elsewhere keeps the step a reader is on, without a moment of sourc
   assert.equal(await status.innerText(), 'Paused · Step 2 of 3')
 })
 
+/** Run every animation frame past the end of the three steps. The player caps the time a frame can advance. */
+async function finishPlayback(page) {
+  await page.getByRole('button', { name: 'Pause' }).waitFor()
+  await page.clock.runFor(12_000)
+  await page.getByText('Complete · Step 3 of 3').waitFor()
+}
+
 test('an edit elsewhere lets a story play on', async (t) => {
-  const { page, update } = await preview(t, story + '\n' + plain)
+  const { page, update } = await preview(t, story + '\n' + plain, { playback: true })
   await page.getByRole('button', { name: 'Play from start' }).click()
   await page.getByRole('button', { name: 'Pause' }).waitFor()
   await update('Before.\n\n' + story + '\n' + plain.replace('Customer', 'Buyer'))
   await drawn(page, 'Buyer')
-  await page.getByText('Complete · Step 3 of 3').waitFor()
+  await finishPlayback(page)
 })
 
 test('the drawings appear when Relay’s script runs before VS Code has written the page', async (t) => {
@@ -138,13 +147,13 @@ test('an open walkthrough stays open after an edit elsewhere', async (t) => {
 })
 
 test('a story plays on beside its open walkthrough', async (t) => {
-  const { page, update } = await preview(t, story + '\n' + plain)
+  const { page, update } = await preview(t, story + '\n' + plain, { playback: true })
   await page.getByText('Read the walkthrough').click()
   await page.getByRole('button', { name: 'Play from start' }).click()
   await page.getByRole('button', { name: 'Pause' }).waitFor()
   await update('Before.\n\n' + story + '\n' + plain.replace('Customer', 'Buyer'))
   await drawn(page, 'Buyer')
-  await page.getByText('Complete · Step 3 of 3').waitFor()
+  await finishPlayback(page)
   assert.equal(await page.locator('.relay-walkthrough').evaluate((section) => section.open), true)
 })
 
@@ -173,12 +182,12 @@ test('undoing an edit before it’s drawn leaves the diagram as it was', async (
 })
 
 test('a story plays on when a diagram is inserted above it', async (t) => {
-  const { page, update } = await preview(t, story)
+  const { page, update } = await preview(t, story, { playback: true })
   await page.getByRole('button', { name: 'Play from start' }).click()
   await page.getByRole('button', { name: 'Pause' }).waitFor()
   await update(plain + '\n' + story)
   await drawn(page, 'Customer')
-  await page.getByText('Complete · Step 3 of 3').waitFor()
+  await finishPlayback(page)
 })
 
 test('a notice names the line it’s on now, also under a diagram that is drawn', async (t) => {
