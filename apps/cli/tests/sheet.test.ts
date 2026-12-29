@@ -245,3 +245,14 @@ test("a document with nothing to photograph reports its findings without looking
   expect(run.stdout).toContain("E_SYNTAX");
   expect(run.stderr).toBe("");
 });
+
+test("sheet reports the phone width and the fences it left off the page", async () => {
+  const stdin = `${good}\n~~~mermaid\nC4Context\n~~~\n`;
+  const printed = await relay(args, { stdin });
+  expect(printed).toEqual({
+    code: 0,
+    stderr: "",
+    stdout:
+      "stdin: 1 diagram, 2 parts, checked for a 1088 px column\n\n  good   2 parts   404 x 72   phone 224 x 72 of 328\n\nstdin:7 skipped C4Context. Relay doesn’t draw this type of diagram.\n\nout/index.html\n",
+  });
+});

@@ -40,6 +40,8 @@ export interface Summary {
   version: 1
   /** The column width, in pixels, that the wide drawings were composed for. */
   column: number
+  /** The available width on a phone, in CSS pixels. */
+  phoneWidth: typeof PHONE_WIDTH
   /** False when the document has an error, or no Relay diagram at all. */
   valid: boolean
   message: string
@@ -86,6 +88,7 @@ export function summarize({ width, roots, skipped, report }: Publication): Summa
   return {
     version: 1,
     column: width,
+    phoneWidth: PHONE_WIDTH,
     valid: report.status === 'valid',
     message: report.message,
     diagrams,

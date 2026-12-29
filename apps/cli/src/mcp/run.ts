@@ -9,7 +9,9 @@ export interface CallRecord {
   ms: number;
   outcome: "ok" | "refused" | "failed";
 }
+/** What a tool returns, including a report when a document prevents drawing. */
 export interface Answer {
+  isError?: true;
   text: string;
   structured?: object;
   /** A PNG. */
@@ -35,6 +37,7 @@ function contentOf({ text, image }: Answer): CallToolResult["content"] {
   return [{ type: "image", data, mimeType: "image/png" }, words];
 }
 
+/** Records the outcome and serializes a tool reply for the client. */
 export async function runTool(
   log: (record: CallRecord) => void,
   tool: string,
@@ -45,8 +48,9 @@ export async function runTool(
     log({ tool, ms: Math.round(performance.now() - started), outcome });
   try {
     const answer = await call();
-    record("ok");
+    record(answer.isError ? "refused" : "ok");
     return {
+      ...(answer.isError && { isError: true }),
       content: contentOf(answer),
       ...(answer.structured && { structuredContent: { ...answer.structured } }),
     };

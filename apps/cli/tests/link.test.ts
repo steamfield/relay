@@ -98,7 +98,13 @@ test("a long address still prints, with a warning only in text mode", async () =
   const json = await relay(["link", "-", "--json"], options);
   expect(json.code).toBe(0);
   expect(json.stderr).toBe("");
-  expect(JSON.parse(json.stdout)).toEqual({ ok: true, url, length: url.length, long: true });
+  expect(JSON.parse(json.stdout)).toEqual({
+    ok: true,
+    url,
+    length: url.length,
+    long: true,
+    omitted: [],
+  });
 });
 
 test("open passes the reported address to the browser exactly once", async () => {
@@ -115,7 +121,13 @@ test("open passes the reported address to the browser exactly once", async () =>
   expect(printed.stderr).toBe("");
   const json = JSON.parse(printed.stdout);
   await expectLink(json.url, address, `${diagram}\n---\n\n${plain}`);
-  expect(json).toEqual({ ok: true, url: json.url, length: json.url.length, long: false });
+  expect(json).toEqual({
+    ok: true,
+    url: json.url,
+    length: json.url.length,
+    long: false,
+    omitted: [],
+  });
   expect(opened).toEqual([[json.url]]);
 });
 
@@ -154,7 +166,7 @@ test.each([
   expect(printed).toEqual({
     code: 0,
     stdout: `${url}\n`,
-    stderr: "Left out 1 diagram that Relay can’t draw.\n",
+    stderr: expect.stringMatching(/^shop\.md:8 skipped flowchart\. .+\n$/),
   });
   await expectLink(url, base, plain);
 });
@@ -165,5 +177,93 @@ test("link says when Relay can't draw the only diagram", async () => {
     code: 1,
     stdout: "",
     stderr: "relay: Relay can’t draw the diagrams in bad.md. Run relay check bad.md.\n",
+  });
+});
+
+const skipped = "~~~mermaid\narchitecture-beta\n~~~\n";
+const paid =
+  '~~~mermaid\nflowchart LR\nA --> B\n%%@relay 1\n%%@view shop "Shop"\n%%@step paid "Paid"\n%%@state B done\n~~~\n';
+const mixed = plain + skipped + paid;
+
+test("link names the view and step after leaving out a fence and lists it in JSON", async () => {
+  const cwd = await folder({ "mixed.md": mixed });
+  const printed = await relay(["link", "mixed.md", "--view", "shop", "--step", "paid", "--json"], {
+    cwd,
+    env,
+  });
+  expect(printed).toMatchObject({ code: 0, stderr: "" });
+  const json = JSON.parse(printed.stdout);
+  expect(json).toEqual({
+    ok: true,
+    long: false,
+    length: json.url.length,
+    url: expect.stringMatching(/\?fence=2&view=shop&step=paid$/),
+    omitted: [
+      {
+        block: 2,
+        line: 5,
+        type: "architecture-beta",
+        reason: "Relay doesn’t draw this type of diagram.",
+      },
+    ],
+  });
+});
+
+test("open takes a source line and step on stdin and explains what the browser won't show", async () => {
+  const opened: string[] = [];
+  const printed = await relay(["open", "-", "--view", "line 8", "--step", "paid"], {
+    stdin: mixed,
+    env,
+    openUrl: async (url) => {
+      opened.push(url);
+    },
+  });
+  expect(opened).toEqual([expect.stringMatching(/\?fence=2&view=shop&step=paid$/)]);
+  expect(printed).toEqual({
+    code: 0,
+    stdout: `Opened ${opened[0]}\n`,
+    stderr: "stdin:5 skipped architecture-beta. Relay doesn’t draw this type of diagram.\n",
+  });
+});
+
+test.each([
+  ["link", ["--view", "missing"], "There is no diagram called missing. Use one of: line 1, shop."],
+  ["open", ["--view", "line 5"], "There is no diagram called line 5. Use one of: line 1, shop."],
+  [
+    "link",
+    ["--step", "paid"],
+    "There is no step called paid. This diagram has no steps. Leave the step out.",
+  ],
+  ["open", ["--view", "shop", "--step", "lost"], "There is no step called lost. Use one of: paid."],
+] as const)("%s refuses %j before sharing", async (command, flags, message) => {
+  expect(await relay([command, "-", ...flags], { stdin: mixed, env })).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: `relay: ${message}\n`,
+  });
+});
+
+test("an empty view is a usage error", async () => {
+  expect(await relay(["link", "-", "--view", ""], { stdin: mixed, env })).toEqual({
+    code: 2,
+    stdout: "",
+    stderr: expect.stringContaining("--view needs a value."),
+  });
+});
+
+test("link refuses a document with only unsupported fences", async () => {
+  expect(await relay(["link", "-"], { stdin: skipped, env })).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: "relay: Relay can’t draw the diagrams in stdin. Run relay check -.\n",
+  });
+});
+
+test("a step on its own targets the first drawable view", async () => {
+  const printed = await relay(["link", "-", "--step", "paid"], { env, stdin: skipped + paid });
+  expect(printed).toEqual({
+    code: 0,
+    stdout: expect.stringMatching(/\?fence=1&view=shop&step=paid\n$/),
+    stderr: "stdin:1 skipped architecture-beta. Relay doesn’t draw this type of diagram.\n",
   });
 });

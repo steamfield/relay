@@ -21,7 +21,9 @@ test("check names the pie and counts only the shop's two parts", async () => {
   const run = await relay(["check", "-", "--strict"], { stdin: shop("support") });
   expect(run).toMatchObject({ code: 0, stderr: "" });
   expect(run.stdout).toMatch(/^stdin: 2 diagrams, 2 parts, checked for a 1088 px column\n/);
-  expect(run.stdout).toMatch(/^\s*shop\.support\s+Pie chart\s+\d+ x \d+\s+phone \d+ x \d+$/m);
+  expect(run.stdout).toMatch(
+    /^\s*shop\.support\s+Pie chart\s+\d+ x \d+\s+phone \d+ x \d+ of 328$/m,
+  );
 });
 
 test("the pie on the sheet has a PNG at its reported size", async () => {

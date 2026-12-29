@@ -32,8 +32,8 @@ test("check prints nested views before their repairs and only fails warnings in 
   const args = ["check", "shop.md", "--width", "640"];
   const stdout = `shop.md: 2 diagrams, 6 parts, checked for a 640 px column
 
-  shop            3 parts   640 x 94    phone 136 x 258
-    shop.orders   3 parts   172 x 440   phone 163 x 414   turned, needs 864
+  shop            3 parts   640 x 94    phone 136 x 258 of 328
+    shop.orders   3 parts   172 x 440   phone 163 x 414 of 328   turned, needs 864
 
 shop.md:16 warning W_FOLD ${message}
   ${repair}
@@ -54,6 +54,8 @@ test("JSON keeps the view tree and offsets including the BOM and CRLFs through a
     ok: true,
     file: "my shop.md",
     version: 1,
+    phoneWidth: 328,
+    skipped: [],
     column: 640,
     valid: true,
     message: "All selected diagrams are valid.",
@@ -130,6 +132,8 @@ shop.md:17 error E_REFERENCE Missing parent view shop.
     ok: true,
     file: "shop.md",
     version: 1,
+    phoneWidth: 328,
+    skipped: [],
     column: 1088,
     valid: false,
     diagrams: [],
@@ -180,6 +184,8 @@ test("a document without a Relay diagram on stdin needs fixing", async () => {
     ok: true,
     file: "stdin",
     version: 1,
+    phoneWidth: 328,
+    skipped: [],
     column: 1088,
     valid: false,
     message,
@@ -205,12 +211,12 @@ test("check lists all six kinds in source order at the default width", async () 
     stderr: "",
     stdout: `stdin: 6 diagrams, 11 parts, checked for a 1088 px column
 
-  line 1    2 parts              404 x 72    phone 224 x 72
-  line 6    2 parts, 1 message   472 x 146   phone 328 x 132
-  line 11   2 states             240 x 76    phone 142 x 162
-  line 16   2 tables             673 x 77    phone 288 x 184
-  line 21   2 classes            673 x 72    phone 288 x 176
-  line 26   1 task               1088 x 95   phone 328 x 134
+  line 1    2 parts              404 x 72    phone 224 x 72 of 328
+  line 6    2 parts, 1 message   472 x 146   phone 328 x 132 of 328
+  line 11   2 states             240 x 76    phone 142 x 162 of 328
+  line 16   2 tables             673 x 77    phone 288 x 184 of 328
+  line 21   2 classes            673 x 72    phone 288 x 176 of 328
+  line 26   1 task               1088 x 95   phone 328 x 134 of 328
 `,
   });
 });
@@ -225,7 +231,7 @@ test.each([
     stderr: "",
     stdout: `--help: 1 diagram, 2 parts, checked for a ${width} px column
 
-  line 1   2 parts   ${drawn} x 72   phone 224 x 72
+  line 1   2 parts   ${drawn} x 72   phone 224 x 72 of 328
 `,
   });
 });
@@ -285,4 +291,26 @@ test.each([
     { code: "InputError", diagnostic, message, repair },
     { cwd },
   );
+});
+
+test("check lists unsupported fences on stdin in source order", async () => {
+  const stdin =
+    "~~~mermaid\nflowchart LR\nA --> B\n~~~\n~~~mermaid\narchitecture-beta\n~~~\n~~~mermaid\nC4Context\n~~~\n";
+  const printed = await relay(["check", "-", "--json"], { stdin });
+  expect(printed).toMatchObject({ code: 0, stderr: "" });
+  expect(JSON.parse(printed.stdout)).toMatchObject({
+    ok: true,
+    valid: true,
+    findings: [],
+    phoneWidth: 328,
+    skipped: [
+      {
+        block: 2,
+        line: 5,
+        type: "architecture-beta",
+        reason: "Relay doesn’t draw this type of diagram.",
+      },
+      { block: 3, line: 8, type: "C4Context", reason: "Relay doesn’t draw this type of diagram." },
+    ],
+  });
 });

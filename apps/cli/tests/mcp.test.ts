@@ -65,6 +65,8 @@ const view = {
 };
 const summary = {
   version: 1,
+  phoneWidth: 328,
+  skipped: [],
   column: 1088,
   valid: true,
   message: "All selected diagrams are valid.",
@@ -82,7 +84,7 @@ const phoneView = {
   phone: { width: 168, height: 210, scrolls: false },
 };
 const findings =
-  "document: 1 diagram, 2 parts, checked for a 1088 px column\n\n  shop   2 parts   404 x 72   phone 224 x 72";
+  "document: 1 diagram, 2 parts, checked for a 1088 px column\n\n  shop   2 parts   404 x 72   phone 224 x 72 of 328";
 const paste = "To open it, paste the Markdown into Playground.";
 const image = { type: "image", data: "iVBORw==", mimeType: "image/png" };
 const words = (text: string) => ({ type: "text", text });
@@ -96,6 +98,7 @@ test("the server describes four read-only tools", async () => {
     "read_guide",
     "rename_part",
   ]);
+  expect(tools.find(({ name }) => name === "draw_diagram")?.description).toContain("line N");
   for (const tool of tools) {
     expect(tool.description).toMatch(/\S/);
     expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -115,7 +118,7 @@ test("check_diagram reports the requested column in text and structured content"
   expect(await call("check_diagram", { markdown: shop, width: 480 })).toEqual({
     content: [
       words(
-        "document: 1 diagram, 2 parts, checked for a 480 px column\n\n  shop   2 parts   224 x 72   phone 224 x 72",
+        "document: 1 diagram, 2 parts, checked for a 480 px column\n\n  shop   2 parts   224 x 72   phone 224 x 72 of 328",
       ),
     ],
     structuredContent: {
@@ -162,20 +165,27 @@ test("draw_diagram paints the requested phone step by line and links to both dia
   ]);
   const text = `document: 2 diagrams, 4 parts, checked for a 1088 px column
 
-  shop      2 parts   404 x 72    phone 224 x 72
-  line 12   2 parts   460 x 108   phone 168 x 210
+  shop      2 parts   404 x 72    phone 224 x 72 of 328
+  line 12   2 parts   460 x 108   phone 168 x 210 of 328
 
 Open it in Playground. Anyone with this link can read the diagrams and the comments in them: https://relay.test/#`;
   const block = answer.content[1];
   if (block?.type !== "text") throw new Error("Missing findings and link.");
   const fragment = block.text.slice(text.length);
+  expect(fragment).toMatch(/\?fence=2&view=diagram&step=send$/);
   expect(await decodeLink(fragment)).toEqual({
     ok: true,
     value: `${shop}\n${story}`.replaceAll("~~~", "```"),
   });
   expect(answer).toEqual({
     content: [image, words(text + fragment)],
-    structuredContent: { ...summary, parts: 4, diagrams: [[view], [phoneView]] },
+    structuredContent: {
+      ...summary,
+      parts: 4,
+      diagrams: [[view], [phoneView]],
+      link: `https://relay.test/#${fragment}`,
+      picture: { view: "diagram", line: 12, step: "send", layout: "phone", drawn: true },
+    },
   });
 });
 
@@ -186,7 +196,10 @@ test.each([
   const { call } = await connect({ playgroundUrl });
   expect(await call("draw_diagram", { markdown: shop })).toEqual({
     content: [image, words(`${findings}\n\n${paste}`)],
-    structuredContent: summary,
+    structuredContent: {
+      ...summary,
+      picture: { view: "shop", line: 1, layout: "wide", drawn: true },
+    },
   });
 });
 
@@ -196,14 +209,16 @@ test.each([
 ] as const)("a broken document returns findings for %s", async (_, wanted) => {
   const { call, shots } = await connect();
   const args = wanted ? { markdown: broken, view: wanted } : { markdown: broken };
-  const answer = await call("draw_diagram", args);
+  const answer = await call("draw_diagram", args, wanted ? "refused" : "ok");
   const problem = "document:12 error E_REFERENCE Unknown node nobody.\n  Use one of: A, B.";
-  const missing = wanted ? "There is no picture, because the document has a problem.\n\n" : "";
+  const missing = wanted ? "There is no diagram called missing. Use one of: shop.\n\n" : "";
   expect(shots.map((shot) => shot.name)).toEqual(wanted ? [] : ["shop.png"]);
   expect(answer).toEqual({
+    ...(wanted && { isError: true }),
     content: [...(wanted ? [] : [image]), words(`${findings}\n\n${problem}\n\n${missing}${paste}`)],
     structuredContent: {
       ...summary,
+      ...(!wanted && { picture: { view: "shop", line: 1, layout: "wide", drawn: true } }),
       valid: false,
       message: "Review the marked errors before publishing.",
       findings: [
@@ -275,7 +290,7 @@ test.each([
 const ordinary = "```mermaid\nflowchart LR\nA --> B\n```\n";
 const unnamed = { ...summary, diagrams: [[{ ...view, path: "diagram", title: "" }]] };
 const plainText =
-  "document: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72";
+  "document: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328";
 
 test("check_diagram lists an ordinary flowchart", async () => {
   const { call } = await connect();
@@ -299,7 +314,11 @@ test("draw_diagram includes an ordinary flowchart in its picture and link", asyn
         `${plainText}\n\nOpen it in Playground. Anyone with this link can read the diagrams and the comments in them: https://relay.test/#${fragment}`,
       ),
     ],
-    structuredContent: unnamed,
+    structuredContent: {
+      ...unnamed,
+      picture: { view: "diagram", line: 1, layout: "wide", drawn: true },
+      link: `https://relay.test/#${fragment}`,
+    },
   });
 });
 
@@ -308,4 +327,101 @@ test("rename_part edits an ordinary flowchart", async () => {
   expect(
     await call("rename_part", { markdown: ordinary, part: "diagram.A", new_id: "web" }),
   ).toEqual({ content: [words("```mermaid\nflowchart LR\nweb --> B\n```\n")] });
+});
+
+const unsupported = "~~~mermaid\nC4Context\n~~~\n";
+const leftOut = {
+  block: 1,
+  line: 1,
+  type: "C4Context",
+  reason: "Relay doesn’t draw this type of diagram.",
+};
+
+test("a partial drawing links to the chosen fence and lists the one left out", async () => {
+  const { call } = await connect();
+  const answer = await call("draw_diagram", { markdown: unsupported + shop, view: "shop" });
+  const text = answer.content[1];
+  if (text?.type !== "text") throw new Error("Missing link.");
+  const link = text.text.split(" ").at(-1);
+  expect(link).toMatch(/^https:\/\/relay\.test\/#playground\/v1\/[\w-]+\?fence=1&view=shop$/);
+  expect(text.text).toContain(
+    "document:1 skipped C4Context. Relay doesn’t draw this type of diagram.",
+  );
+  expect(answer.structuredContent).toEqual({
+    ...summary,
+    diagrams: [[{ ...view, line: 4 }]],
+    skipped: [leftOut],
+    link,
+    picture: { view: "shop", line: 4, layout: "wide", drawn: true },
+  });
+});
+
+test.each([
+  ["only a skipped fence", unsupported, undefined],
+  ["a requested skipped fence", unsupported + shop, "line 1"],
+] as const)("draw_diagram returns the report as an error for %s", async (_, markdown, view) => {
+  const { call, shots } = await connect();
+  const answer = await call("draw_diagram", { markdown, view }, "refused");
+  expect(answer).toMatchObject({
+    isError: true,
+    structuredContent: { skipped: [leftOut], findings: [] },
+    content: [words(expect.stringContaining("document:1 skipped C4Context."))],
+  });
+  expect(shots).toEqual([]);
+});
+
+test("a shared view path is refused with both usable lines", async () => {
+  const { call, shots } = await connect();
+  expect(
+    await call("draw_diagram", { markdown: `${shop}\nText.\n\n${shop}`, view: "shop" }, "refused"),
+  ).toEqual({
+    isError: true,
+    content: [
+      words("2 diagrams are called shop. Use the line of the one you mean: line 1, line 10."),
+    ],
+  });
+  expect(shots).toEqual([]);
+});
+
+test.each(["check_diagram", "draw_diagram"])(
+  "%s refuses bare Mermaid with the exact fenced replacement",
+  async (tool) => {
+    const { call, shots } = await connect();
+    const markdown = "flowchart LR\n  A --> B\n";
+    expect(await call(tool, { markdown }, "refused")).toEqual({
+      isError: true,
+      content: [
+        words(
+          "Put the diagram in a mermaid fence. Use this Markdown:\n\n```mermaid\nflowchart LR\n  A --> B\n```",
+        ),
+      ],
+    });
+    expect(shots).toEqual([]);
+  },
+);
+
+test.each(["check_diagram", "draw_diagram"])(
+  "%s keeps the report for ordinary prose",
+  async (tool) => {
+    const { call } = await connect();
+    const answer = await call(tool, { markdown: "# Notes\n\nNo diagrams here." });
+    expect(answer.structuredContent).toEqual({
+      ...summary,
+      valid: false,
+      diagrams: [],
+      parts: 0,
+      message: "No diagrams found. Add a mermaid fence with a diagram Relay draws.",
+    });
+    expect(answer.isError).toBeUndefined();
+  },
+);
+
+test("a skipped fence doesn't hide the lines that resolve an ambiguous name", async () => {
+  const { call } = await connect();
+  const markdown = `${shop}${unsupported}${shop}`;
+  const answer = await call("draw_diagram", { markdown, view: "shop" }, "refused");
+  expect(answer.content).toEqual([
+    words(expect.stringContaining("Use the line of the one you mean: line 1, line 10.")),
+  ]);
+  expect(answer.structuredContent).toMatchObject({ skipped: [{ ...leftOut, block: 2, line: 7 }] });
 });

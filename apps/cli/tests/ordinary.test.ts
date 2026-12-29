@@ -10,7 +10,7 @@ test("sheet draws an ordinary flowchart", async () => {
     code: 0,
     stderr: "",
     stdout:
-      "a.md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72\n\nout/index.html\n",
+      "a.md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328\n\nout/index.html\n",
   });
   expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain("<img ");
 });
@@ -40,6 +40,18 @@ test.each([
       ok: true,
       file,
       version: 1,
+      phoneWidth: 328,
+      skipped: marked
+        ? []
+        : [
+            expect.objectContaining({
+              block: 1,
+              line: 1,
+              type: "flowchart",
+              reason: expect.any(String),
+              repair: expect.any(String),
+            }),
+          ],
       column: 700,
       valid: !marked,
       message: marked

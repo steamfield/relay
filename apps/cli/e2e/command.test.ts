@@ -47,7 +47,7 @@ test("the symlink reads real stdin from outside the project", async () => {
     stderr: "",
     stdout: `stdin: 1 diagram, 2 parts, checked for a 1088 px column
 
-  line 1   2 parts   404 x 72   phone 224 x 72
+  line 1   2 parts   404 x 72   phone 224 x 72 of 328
 `,
   });
 });

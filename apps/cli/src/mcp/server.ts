@@ -2,13 +2,15 @@
 
 import { McpServer } from "@modelcontextprotocol/server";
 import { checkMarkdown, describe } from "@steamfield/relay/author";
+import { parse } from "@steamfield/relay/source";
 import { z } from "zod";
 import { themeNames, themesInWords } from "../core/themes";
 import { type Topic, topicNames } from "../guide/topics";
 import { draw, type Painter } from "./draw";
 import { rename } from "./rename";
-import { accepted, type CallRecord, runTool } from "./run";
+import { accepted, type CallRecord, Refused, runTool } from "./run";
 
+/** Services supplied for one MCP connection. */
 export interface Deps extends Painter {
   version: string;
   guide: (topic: Topic) => Promise<string>;
@@ -29,6 +31,15 @@ const width = z
   .describe("The width in pixels of the column the diagram will be read in");
 /** Nothing is stored or changed, so asking twice is safe. */
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
+
+/** @throws {Refused} When the caller gave one diagram without its Markdown fence. */
+function requireFence(source: string) {
+  if (/^ {0,3}(`{3,}|~{3,})/m.test(source) || !parse(source).ok) return;
+  const end = source.endsWith("\n") ? "" : "\n";
+  throw new Refused(
+    `Put the diagram in a mermaid fence. Use this Markdown:\n\n\`\`\`mermaid\n${source}${end}\`\`\``,
+  );
+}
 
 /** Returns a server for one connection. */
 export function createServer({ version, guide, log, ...painter }: Deps): McpServer {
@@ -55,6 +66,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     },
     (asked) =>
       runTool(log, "check_diagram", async () => {
+        requireFence(asked.markdown);
         const summary = accepted(
           await checkMarkdown(asked.markdown, asked.width, { plain: "warn" }),
         );
@@ -66,14 +78,14 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     {
       title: "Draw a diagram",
       description:
-        "Draw one diagram of a Markdown document as a picture, in light or dark mode, with what check_diagram says and a link that opens every diagram in Playground.",
+        "Draw one diagram of a Markdown document as a picture, in light or dark mode, with findings and a link to that view and step in Playground. Choose a view by path or line N.",
       inputSchema: z.strictObject({
         markdown,
         view: z
           .string()
           .optional()
           .describe(
-            "The path of the diagram to draw, such as shop.orders. The first one by default",
+            "The path of the diagram to draw, such as shop.orders, or line N. The first one by default",
           ),
         step: z
           .string()
@@ -86,7 +98,11 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
       }),
       annotations,
     },
-    (asked, { mcpReq }) => runTool(log, "draw_diagram", () => draw(asked, painter, mcpReq.signal)),
+    (asked, { mcpReq }) =>
+      runTool(log, "draw_diagram", () => {
+        requireFence(asked.markdown);
+        return draw(asked, painter, mcpReq.signal);
+      }),
   );
   server.registerTool(
     "rename_part",

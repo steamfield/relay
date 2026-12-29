@@ -23,7 +23,8 @@ function note({ fit }: ViewSummary): string {
   return fit.kind === 'wide' ? 'too wide' : ''
 }
 
-const phoneSize = ({ phone }: ViewSummary) => 'phone ' + size(phone) + (phone.scrolls ? ', scrolls' : '')
+const phoneSize = ({ phone }: ViewSummary, width?: number) =>
+  'phone ' + size(phone) + (width ? ' of ' + width : '') + (phone.scrolls ? ', scrolls' : '')
 
 /** Returns what there is to say about one drawing of a view: its name, its parts, its size and how it fits. */
 export function facts(view: ViewSummary, layout: 'wide' | 'compact'): string[] {
@@ -40,9 +41,9 @@ export function totals(
   return [counted(diagrams.flat().length, 'diagram'), counted(parts, 'part'), room].join(', ')
 }
 
-function row(view: ViewSummary): string[] {
+function row(view: ViewSummary, phoneWidth: number): string[] {
   const indent = '  '.repeat(idsIn(view.path).length)
-  return [indent + nameOf(view), counts(view), size(view.wide), phoneSize(view), note(view)]
+  return [indent + nameOf(view), counts(view), size(view.wide), phoneSize(view, phoneWidth), note(view)]
 }
 
 function table(rows: string[][]): string[] {
@@ -75,7 +76,10 @@ export function describe(name: string, summary: Summary): string {
   const { diagrams, findings, message } = summary
   const views = diagrams.flat()
   const heading = `${name}: ${totals(summary)}`
-  const blocks = [views.length ? [heading, '', ...table(views.map(row))].join('\n') : `${name}: ${message}`]
+  const rows = table(views.map((view) => row(view, summary.phoneWidth)))
+  const blocks = [views.length ? [heading, '', ...rows].join('\n') : `${name}: ${message}`]
+  for (const { line, type, reason } of summary.skipped)
+    blocks.push(`${name}:${line} skipped ${type || 'mermaid fence'}. ${reason}`)
   for (const view of views)
     for (const text of view.notes ?? []) blocks.push(`${name}:${view.line} note ${text}`)
   return [...blocks, ...problems(name, findings)].join('\n\n')
