@@ -3,7 +3,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { caption, captions, jumpTo } from "./support/diagram";
-import { footerTop, heightSettles } from "./support/measure";
+import { footerTop, heightSettles, roomBelow } from "./support/measure";
 import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
@@ -127,6 +127,22 @@ test("the agent plays first, and the switch gives the reader the file", async ({
   await expect(file(page)).toBeEditable();
   await expect(parts(page)).toHaveCount(6);
   expect(await top()).toBe(before);
+});
+
+test("on a phone the plain drawing leaves no space for a player it doesn't have", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "The transcript and drawing share a row on desktop.");
+  await page.goto("/");
+  await jumpTo(agent(page));
+  await expect(agent(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  const drawing = agent(page).locator(".relay-map svg:visible");
+  await expect(drawing).toContainText("Bank");
+  await jumpTo(drawing);
+  // Once the transcript has gone by, autoplay can't push the next heading down.
+  await expect(agent(page).getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  expect(await roomBelow(drawing, agent(page))).toBeLessThan(64);
 });
 
 test("the agent stops while the file is on show, and goes on from there", async ({ page }) => {

@@ -27,7 +27,10 @@ export function createAutoplay(host: HTMLElement, taken: boolean): Autoplay {
   let over = taken;
   let held = true;
   /** On a phone the drawing is under the transcript, and both together are taller than the screen. */
-  const watched = [host, find(host, '[data-part="window"]')];
+  const transcript = find(host, '[data-part="window"]');
+  // On the landing page the first edit adds a player below the drawing. Don't let
+  // autoplay push the next section away once the reader has passed the transcript.
+  const watched = host.closest("[data-write]") ? [transcript] : [host, transcript];
   const stages = new Map<HTMLElement, Stage>();
   const inView = () =>
     [...stages.values()].some(({ ready, offscreen, hidden }) => ready && !offscreen && !hidden);
