@@ -1,13 +1,13 @@
 /** Opening, replacing and copying linked drafts in the built Playground. */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { deflateRawSync } from 'node:zlib'
 import { chromium, firefox, webkit } from 'playwright-core'
-import { decodeLink, encodeLink } from '@steamfield/relay/link'
+import { decodeLink, destinationOf, encodeLink } from '@steamfield/relay/link'
 import { examples } from '../scripts/demo/examples.mjs'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
@@ -277,4 +277,74 @@ test('cancelling an edit from Read stops a link that is still loading', async (t
   await assert.rejects(page.waitForURL(url + '#v1*', { timeout: 1000 }))
   assert.equal(hash(page), '#read')
   assert.ok(await page.locator('#read').isVisible())
+})
+
+const complex = (name) => readFile(new URL(`fixtures/complex-systems/${name}.md`, import.meta.url), 'utf8')
+const still = (page) => page.locator('[data-pg=still]')
+const notice = (page) => page.locator('[data-pg=notice], #notice-text').filter({ visible: true })
+/** Copies the link and returns it with what Playground said. Both engines keep the clipboard to themselves. */
+async function copyLink(page) {
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => { window.copied = text }
+  })
+  await page.getByRole('button', { name: 'Copy link', exact: true }).click()
+  await page.waitForFunction(() => window.copied)
+  return { hash: new URL(await page.evaluate(() => window.copied)).hash, said: await notice(page).innerText() }
+}
+
+test('a link opens on the view and the finished step it names, paused', async (t) => {
+  const markdown = await complex('system')
+  const page = await open(t, '#' + value(await encodeLink(markdown, { fence: 1, view: 'commerce', step: 'paid' })))
+  assert.match(await still(page).innerText(), /^commerce · paid · /)
+  await page.getByRole('button', { name: 'Continue' }).or(page.getByRole('button', { name: 'Replay' })).waitFor()
+  await navigate(page, '#' + value(await encodeLink(markdown, { fence: 2, view: 'commerce.pay' })))
+  await page.waitForFunction(() => document.querySelector('[data-pg=still]').textContent.startsWith('commerce.pay'))
+})
+
+test('a link picks the second of two diagrams without names', async (t) => {
+  const page = await open(t, '#' + value(await encodeLink(first + '\n---\n\n' + second, { fence: 2 })))
+  await page.getByRole('button', { name: 'Edit this view' }).click()
+  assert.match(await source(page).inputValue(), /Parcel --> Door/)
+})
+
+test('a link to something that isn’t in it opens the diagrams and says what’s missing', async (t) => {
+  const page = await open(t, '#' + value(await encodeLink(first, { view: 'shop.orders', step: 'paid' })))
+  assert.equal(await source(page).inputValue(), first)
+  assert.match(await notice(page).innerText(), /shop\.orders/)
+})
+
+test('a copied link opens where the reader is, and says so', async (t) => {
+  const page = await open(t, await link(await complex('system')))
+  await page.getByRole('button', { name: 'Explore Payments' }).click()
+  const { hash: copied, said } = await copyLink(page)
+  assert.deepEqual(destinationOf(copied), { fence: 2, view: 'commerce.pay' })
+  assert.match(said, /^Link copied\. It opens on Payments\./)
+})
+
+test('a copied link counts the diagrams it leaves out and gives their lines', async (t) => {
+  const page = await open(t)
+  await source(page).fill(await complex('mixed'))
+  await status(page)
+  const { said } = await copyLink(page)
+  assert.match(said, /It holds 1 of 3 diagrams\. Left out: architecture-beta on line 5, C4Context on line 11\./)
+})
+
+test('Edit this view opens the diagram a plan led to', async (t) => {
+  const page = await open(t)
+  await source(page).fill(await complex('rollout'))
+  await status(page)
+  await page.locator('figure[data-type=gantt] a[data-task=keys]:visible').first().focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Edit this view' }).click()
+  assert.match(await source(page).inputValue(), /^erDiagram/)
+})
+
+test('source with an error can still be downloaded as it is', async (t) => {
+  const page = await open(t)
+  await source(page).fill('```mermaid\nflowchart LR\na --> b[(c)\n%%@relay 1\n```\n')
+  await status(page, 'error')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), page.getByRole('button', { name: 'Download Markdown' }).click(),
+  ])
+  assert.equal(await readFile(await download.path(), 'utf8'), '```mermaid\nflowchart LR\na --> b[(c)\n%%@relay 1\n```\n')
 })

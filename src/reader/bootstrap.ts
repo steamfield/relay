@@ -62,7 +62,8 @@ export function enhance(
           steps.set(path(), event.detail.step)
         change()
       },
-      { signal: events.signal },
+      // A click on a task opens another diagram, which has to be the last one to say it's in use.
+      { signal: events.signal, capture: type === 'click' },
     )
   }
   return success({

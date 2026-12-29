@@ -3,14 +3,14 @@ import type { HostColors } from '../color/author.js'
 import type { Colors } from '../color/roles.js'
 import { failure, success, type Diagnostic, type Result } from '../contract.js'
 import { DEFAULT_WIDTH, options as publishOptions } from '../publish/checks.js'
-import { readPath, segment } from '../paths.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { dark, light, type Ink } from '../color/ink.js'
 import { escape } from '../render/text.js'
 import { forDrawing, still } from '../render/svg.js'
 import { drawingOptions, readTheme } from '../theme/read.js'
 import type { Theme } from '../theme/index.js'
-import { facts, nameOf, totals } from './describe.js'
+import { chooseView } from './choose-view.js'
+import { facts, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 
 /** How to draw a sheet. */
@@ -199,30 +199,6 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   return success({ html, pictures, warnings })
 }
 
-function chosenView(views: PreparedView[], wanted: string | undefined): Result<PreparedView> {
-  if (wanted === undefined && views.length) return success(views[0])
-  const named = String(wanted)
-  const path = (named.isWellFormed() ? readPath(named) : undefined)?.map(({ id }) => segment(id)).join('.')
-  const found = views.find((view) => [path, wanted].includes(view.scene.path) || nameOf(summarizeView(view)) === wanted)
-  if (found) return success(found)
-  const names = [...new Set(views.map((view) => nameOf(summarizeView(view))))]
-  return failure(
-    'E_REFERENCE',
-    wanted === undefined ? 'There is no diagram to draw.' : `There is no diagram called ${named.toWellFormed()}.`,
-    names.length ? `Use one of: ${names.join(', ')}.` : 'Check the document. Its report says why nothing was drawn.',
-  )
-}
-
-function unknownStep({ scene }: PreparedView, step: string | undefined) {
-  const steps = scene.story?.steps.map(({ id }) => id) ?? []
-  if (step === undefined || steps.includes(step)) return
-  return failure(
-    'E_REFERENCE',
-    `There is no step called ${String(step).toWellFormed()}.`,
-    steps.length ? `Use one of: ${steps.join(', ')}.` : 'This diagram has no steps. Leave the step out.',
-  )
-}
-
 /** Returns a picture of one view of a prepared document, the same size as `renderSheet` gives it. */
 export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Result<Picture> {
   const read = drawingOptions(options, ['view', 'step', 'layout', 'mode', 'theme'])
@@ -231,10 +207,8 @@ export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Resu
   const settings = readSheetOptions(drawn)
   if (!settings.ok) return settings
   if (!Array.isArray(roots) || !roots.every(isPrepared)) return notPrepared()
-  const chosen = chosenView(roots.flatMap((root) => root.views), view)
+  const chosen = chooseView(roots, { view, step })
   if (!chosen.ok) return chosen
-  const refused = unknownStep(chosen.value, step)
-  if (refused) return refused
   const drawing = draw(chosen.value, settings.value, step)
   if (!drawing.ok) return drawing
   const summary = summarizeView(chosen.value)

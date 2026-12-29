@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
-import { decodeLink, diagramsOf, encodeLink, isLink } from '@steamfield/relay/link'
+import { decodeLink, destinationOf, diagramsOf, encodeLink, fenceInLink, isLink } from '@steamfield/relay/link'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { bodies, document, value } from './fixtures.mjs'
 
@@ -116,4 +116,26 @@ test('a comment with a very long run of backticks still makes a link', () => {
   const comment = '%% ' + '`a'.repeat(190000)
   const linked = diagramsOf(compile(marked + '\nText.\n\n~~~mermaid\nflowchart LR\n' + comment + '\n~~~\n', 'plain'))
   assert.ok(linked.startsWith(marked))
+})
+
+test('a link carries where it opens beside the diagrams, and an older link has no destination', async () => {
+  const place = { fence: 2, view: 'commerce."card network"', step: 'paid?&#' }
+  const fragment = value(await encodeLink(marked, place))
+  assert.deepEqual(destinationOf('#' + fragment), place)
+  assert.equal(value(await decodeLink('#' + fragment)), marked)
+  assert.deepEqual(destinationOf(value(await encodeLink(marked))), {})
+  assert.deepEqual(destinationOf(value(await encodeLink(marked, { step: 'paid' }))), { step: 'paid' })
+})
+
+test('a damaged destination never stops the diagrams from opening', async () => {
+  const fragment = value(await encodeLink(marked))
+  for (const query of ['?', '?fence=0&view=', '?fence=1e3', '?fence=-1&step=', '?&&=%E0%A4%A']) {
+    assert.equal(value(await decodeLink(fragment + query)), marked)
+    assert.deepEqual(destinationOf(fragment + query), {})
+  }
+})
+
+test('a fence keeps its own place among the diagrams a link holds', () => {
+  const doc = compile([plain, fence('architecture-beta\n  service db'), plain].join('\nText\n\n'), 'warn')
+  assert.deepEqual([0, 1, 2, 3].map((index) => fenceInLink(doc, index)), [1, undefined, 2, undefined])
 })

@@ -75,7 +75,7 @@ tasks:
     setup: *site
     run: &worker cd apps/landing && node --test {args:-tests/worker.test.mjs}
   gate-command-checks:
-    run: cd apps/cli && npm run lint && npm run typecheck && node_modules/.bin/vitest run --dir tests --reporter=dot 2>&1
+    run: cd apps/cli && npm run lint && npm run typecheck && CHROME_PATH=$PWD/../../scripts/host-chrome.sh node_modules/.bin/vitest run --dir tests --reporter=dot 2>&1
   gate-command-e2e:
     run: &command cd apps/cli && CHROME_PATH=$PWD/../../scripts/host-chrome.sh node_modules/.bin/vitest run --dir e2e --reporter=dot {args} 2>&1
   t:

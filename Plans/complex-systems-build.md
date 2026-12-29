@@ -1,0 +1,207 @@
+# Plan: Complex systems that are easy to draw and easy to read
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.4.0/shared/scripts/plan_graph.py
+Started: 2026-12-29. Timebox: none. Landing branch: deliver/complex-systems.
+Gate: `timeout -k 15s 65m rr gate` (about 300s; the baseline failed 4 command tests on `prod` for want of `CHROME_PATH`, which the scaffold sets). Filtered tests: `rr t --no-phases tests/<file>.test.mjs`, `rr cli-unit tests/<file>.test.ts`. Typecheck: `npm run check`, and `npm --prefix apps/cli run typecheck` for the command.
+Runner: `rr`. A hook refuses local test runs. Hosts are shared, so runs queue. Never unlock a host.
+Worktree setup: `npm ci --no-audit --no-fund && npm --prefix apps/cli ci --no-audit --no-fund && npm run build:cli`.
+Lane agents: Codex `gpt-6.3-astra` through T3's `delegate_task` with a worktree each. Reviews: Claude Opus, which didn't write the code.
+
+## Spec
+
+Source: [the feedback](complex-systems.md) and [its QA report](complex-systems-qa.md). A person designs a system with an agent, the agent writes the Relay document, and the person has to understand it by looking. So each change has to help an agent say something complex clearly, or help a person see it. People adjust what the agent made with a few direct tools, and those call the same edits the agent calls. OpenStudio works this way: every change goes through one set of operations, whoever makes it.
+
+### Verdict on the feedback
+
+| Feedback | Verdict | Why |
+| --- | --- | --- |
+| Editing and export target the plan after following a task | Do, phase 1 | A bug. It edits and exports the wrong diagram |
+| Playback panel covers the focused control | Do, phase 1 | A bug for keyboard readers |
+| JSON and MCP hide what a link leaves out. `check` says nothing of skipped types | Do, phase 1 | An agent can't tell the person what's missing |
+| A link opens on the view and step it was made from | Do, phase 1 | Today the picture and its link can tell opposite stories |
+| MCP draws nothing and reports success | Do, phase 1 | The agent believes it delivered |
+| Usable name for each result, and a refusal when a name is ambiguous | Do, phase 1 | `line 8` works but nothing says so, and an ambiguous path silently draws the first |
+| Bare Mermaid sent to MCP | Do, phase 1, as a refusal with the exact replacement | Accepting it would leave the agent holding a document that doesn't work elsewhere |
+| Download Markdown is disabled while the source has an error | Do, phase 1 | It blocks saving unfinished work |
+| "6 of 7 messages on this path" | Do, phase 1 | The overview and the player disagree |
+| Repairs for repeated membership and late settings | Do, phase 1 | They name the problem and not the fix |
+| Entry point and main route placed first | Do, phase 1 | Regional failover is drawn upside down. One ELK setting fixes it |
+| Report the assumed phone width | Do, phase 1, the number only | A configurable width would add an option nobody asked for twice |
+| Extract parts into a subsystem | Do, phases 2 and 3 | The largest gain. The repair for a crowded drawing has no tool today |
+| Follow connections one hop at a time | Do, phase 2 | It is what makes 34 links readable |
+| Add a diagram inside a part | Do, phases 2 and 3, small | Wiring paths and neighbors is the error-prone part. The words are the author's |
+| Editing in the drawing | Do, phase 3, as a small panel: name, add inside, move out | A person adjusts what the agent made. A full outline editor isn't needed for that |
+| Fail `relay link` by default when it leaves something out | Don't | A repository may use types Relay doesn't draw. An explicit list in every output solves the harm |
+| Offer the nearest surviving parent when a link's target is gone | Don't | The link carries its own document, so a target is missing only in a hand-edited link. A notice is enough |
+| Versioned result formats and a migration guide | Don't | No users yet. Fields are added, and changed ones go in the changelog |
+| Let Playground copy a link while an ordinary fence has an error, as `relay link` does | Don't | In Playground the author is looking at the error and can fix it. Its links stay strict |
+| Named alternative scenarios, moving parts back, expanding a subsystem | Not now | The feedback itself asks to test the need first |
+| Reader and author pilots | Not now | They need people. They stay in the ranked plans |
+| Higher limits, accounts, a freeform canvas | Don't | The feedback agrees |
+
+In scope: everything marked Do.
+Out of scope: everything else in the table, stories inside extraction (a step that names a moved part is refused with its line), extraction from sequences, states, tables or classes, connection following while a story is on screen.
+
+Assumptions:
+- Links stay readable by the newest Playground only. Links made before this change still open.
+- New views are separate fences, directly after their parent.
+- Edits return text. MCP never writes files. The command writes the file it was given, as `rename` does.
+- Undo in the editor is the browser's own, so each tool is one undo step.
+
+Error model: library functions return `Result` with code, sentence, repair and range. An edit that would change the meaning of anything it wasn't asked to change is refused, with the line, and returns no text. The command turns a refusal into its tagged error and a non-zero exit. MCP returns `isError` with the message and the repair. Playground shows the message in its notice and leaves the source alone. Nothing is dropped silently: whatever a link or an edit leaves out or merges is in the returned value.
+
+## Contracts (scaffold commit)
+
+Phase 1, implemented in the scaffold because two lanes call each:
+
+    src/link/index.ts            links that hold diagrams, and where one opens
+      interface Destination { fence?: number; view?: string; step?: string }
+        fence counts the diagrams in the link from 1. view is a path. step is a step's ID
+      encodeLink(markdown, destination?: Destination): Promise<Result<string>>
+        appends ?fence=2&view=a.b&step=c to the fragment, only what is given
+      destinationOf(fragment: string): Destination    empty when none, ignores malformed parts
+      fenceInLink(document, index): number | undefined   place of a document's fence among diagramsOf's
+      decodeLink(fragment)          accepts and ignores the destination
+    src/markdown/skipped.ts      lists the Mermaid fences Relay left undrawn
+      interface Skipped { line: number; type: string; reason: string; repair?: string }
+      skippedIn(document, findings?): Skipped[]
+        type is the first word of the diagram. findings adds fences whose layout failed. Order is the source's
+    src/publish/prepare.ts       Publication gains skipped: Skipped[], and Summary copies it
+    src/author/choose-view.ts    chooseView(roots, { view?, step? }): Result<PreparedView>, moved out of sheet.ts
+        view is a path or `line N`. A path two views share is refused with the lines. An unknown step is refused
+    src/reader/session.ts        Update gains step. path with blockIndex picks that view inside that fence.
+                                 A requested step restarts a figure that would otherwise be kept as it is
+
+`chooseView` is exported from `./author`, `skippedIn` and `Skipped` from `./markdown`, `destinationOf`, `fenceInLink` and `Destination` from `./link`. All get lines in `tests/candidate/consumer.test.mjs`.
+
+Phase 2 (scaffolded when it starts):
+
+    src/author/edits.ts          Edit, Edited { markdown, edits }, applyEdits. Moved out of rename.ts
+    src/author/extract/index.ts  extractParts(document, { root, view, parts, into: { id, label } }): Result<Extraction>
+    src/author/extract/plan.ts   decides what moves, what crosses and what is refused. Pure
+    src/author/extract/write.ts  writes the parent's edits and the new fence from the source's own text
+    src/author/extract/verify.ts compiles the result and accounts for every part and link
+    src/author/add-inside.ts     addInside(document, part, { type, neighbors? }): Result<AddedView>
+    src/author/relabel.ts        relabelPart(document, part, label): Result<Edited>
+    src/player/trace.ts          follows connections in a still flowchart. Loaded after the figure
+
+    interface Extraction extends Edited {
+      view: string                                  path of the new view
+      crossing: { from: string; to: string; label: string; now: { from: string; to: string } }[]
+      merged: { from: string; to: string; count: number }[]
+    }
+    interface AddedView extends Edited { view: string; select: Span }   select is the starter name to type over
+
+## Phases
+
+### Phase 1: What you see is what you share (MVP)
+
+Demo: `relay link rollout.md --view commerce --step paid`, open it, and Playground is paused on Paid. Follow the plan's first task and choose Edit this view: the ER diagram opens. `relay check mixed.md` lists the two skipped fences. `battle.md` draws Clients at the top.
+
+Test cases:
+- link: a destination round-trips with a quoted path and a step; an old fragment decodes and has no destination; a malformed query still opens the document; `fenceInLink` skips left-out fences.
+- skipped: `mixed.md` gives architecture-beta and C4Context with lines; an ordinary fence with a syntax error is listed with its reason; front matter and comments before the type; a non-Mermaid fence isn't listed.
+- layout: in `battle.md` the entry is above everything it leads to, wide and phone; the order of a drawing without a cycle doesn't change.
+- choosing: a path, `line N`, a shared path, an unknown view, a step of a view without a story.
+- repairs: repeated membership says to write links between groups after the last group; late sequence settings name every misplaced line and where they go.
+- reader: following a plan task makes the destination current, by pointer and keyboard; returning makes the plan current; `update` with a step opens it paused; a focused control isn't covered by the playback panel at 320 x 640, forward and backward; an automatic sequence with a branch says "6 of 7 messages on this path"; the current step follows a replay, a scrub and a pause, and is empty before any step has finished.
+- Playground: edit, export and copy target the view in sight after a plan jump; a link opens on its view and step; a missing target opens the document and says so; the copy notice names where the link opens and what it leaves out; Download Markdown works with an error in the source and returns the source.
+- command: `link --view --step` and `open`; an unknown view or step is refused before a link is made; `omitted` lists line, type and reason in text and JSON; `check` lists skipped fences.
+- MCP: a document whose requested picture can't be drawn is an error with the findings; the URL and the skipped fences are in `structuredContent`; the link opens the drawn view and step; an ambiguous path is refused with the lines to use; a bare diagram is refused with the fenced text.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | S | src/layout/engine.mjs, src/source/mermaid/groups.ts, src/source/sequence-commands.ts, src/source/notices.ts, tests/layout.test.mjs, tests/large-graphs.test.mjs, tests/sequence-source.test.mjs, tests/mermaid.test.mjs | contracts | tests/reading-order.test.mjs | gpt-6.3-astra | pending | | its tests and layout tests pass |
+| b | M | src/reader/bootstrap.ts, src/player/controls.ts, src/player/controls.css, src/player/gantt-arrive.ts, src/player/gantt-return.ts, tests/controls.test.mjs, tests/gantt-arrive.test.mjs | contracts, src/reader/session.ts | tests/reader-place.test.mjs | gpt-6.3-astra | pending | | its tests and the bundle limits pass |
+| c | M | apps/web/playground/index.mjs, apps/web/playground/ui.mjs, apps/web/playground/style.css, apps/web/app.mjs, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-link.test.mjs | gpt-6.3-astra | pending | | its tests pass |
+| d | M | apps/cli/src/core/link.ts, apps/cli/src/core/playground.ts, apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/errors.ts, apps/cli/src/mcp/, src/author/sheet.ts, src/author/summary.ts, src/author/describe.ts, apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts | | gpt-6.3-astra | pending | | its tests, lint and typecheck pass |
+
+Every lane may add cases to the test files it owns and must keep the ones that are there. The repository keeps a case in the file for its subject, so there are no regressions files.
+
+#### Lane a brief
+
+- Goal: draw a flowchart with a cycle from its entry down, and make two warnings say how to fix the source.
+- Interface: `options()` in `src/layout/engine.mjs`; `resolveGroups` in `groups.ts`; `settingsFirst` in `sequence-commands.ts`. No signature changes.
+- Behavior: add `'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST'`. This was measured on every example: only regional failover and `platform/shop` change, and both read better. MODEL_ORDER and GREEDY_MODEL_ORDER were tried and are worse, so don't use them. Repeated membership keeps its code and message; its repair becomes "Keep each part in the group it is in first, and write links between groups after the last group." A sequence with late settings lists every misplaced setting's line in the message when there is more than one, points at the first, and the repair names the place: right after `%%@relay 1`, before the first message.
+- Entry points: `options()` serves wide, compact, tight, wrapped and quick layouts, and all take the setting. `structure.ts` and `table-engine.ts` have their own and stay as they are.
+- Invalid inputs: a graph that is only a cycle, a self-loop, two disconnected cycles: each still lays out, the same way every time.
+- Mutations: the setting removed; the setting applied only when `layered`; only the first misplaced setting named.
+- Decisions already made: a test that pinned the old place of a part in a cyclic drawing may change when the new drawing reads in order. List each one in your report with the reason. Don't loosen a rule about overlaps, crossings of parts or clipped text.
+- Out of scope: new layout options, authors' hints for order, other warnings.
+- Done when: `rr t --no-phases tests/reading-order.test.mjs tests/layout.test.mjs tests/large-graphs.test.mjs tests/sequence-source.test.mjs tests/mermaid.test.mjs` and `npm run check` pass.
+
+#### Lane b brief
+
+- Goal: the reader always knows which diagram is in sight, and a focused control is never covered.
+- Interface: `enhance` in `src/reader/bootstrap.ts`, used by `session.ts` and `mountArticle`. `current()` and `relay-change` keep their shapes.
+- Behavior: after a plan task opens a destination, `current()` is the destination, with its element, path and step. After the return control it is the plan. The scaffold does this for a click, by hearing it in the capture phase in `enhance`, and its tests pass. It must also hold when the destination was already open on that view, when nothing emits `relay-view`. While a control in the map has keyboard focus, the sticky playback panel gives up its place (`position: static`) at phone width and in the tall desktop layout, and takes it back after. An automatic sequence whose path skips messages says "6 of 7 messages on this path" where it says "6 messages" today, and is unchanged otherwise.
+- Entry points: `enhance` for a connected root and for a lone figure; `mountArticle` and `mountReader`; pointer, Enter and Space; arrival and return; `controls()` for a fresh mount and a restored checkpoint; both sticky rules in `controls.css`.
+- Invalid inputs: a task whose destination isn't on the page leaves the plan current.
+- Mutations: the step kept after a replay; the click heard while bubbling again; the change applied in `mountReader` but not `mountArticle`; the CSS applied only at phone width; the total counted from the path instead of the drawing.
+- Decisions already made: `current().step` is the step a reader chose for as long as it plays or stays in sight. Once playback has moved anywhere else, by replay, play or scrub, it is the last step that has finished at the moment in sight. So Playground never names a step the reader has left. Send the existing `relay-select` whenever playback comes to rest (pause, end, scrub, a chosen step) with `detail.step`, or with null when no step has finished or the poster is in sight, and let `enhance` set or clear the step. No new event name and no new public option.
+- Out of scope: `src/reader/session.ts` (the scaffold did it), Playground, a new panel design.
+- Done when: `rr t --no-phases tests/reader-place.test.mjs tests/controls.test.mjs tests/gantt-arrive.test.mjs tests/gantt-return.test.mjs tests/explorer.test.mjs` and `npm run check` pass, and `node scripts/bundles.mjs` stays within its limits after a build.
+
+#### Lane c brief
+
+- Goal: a Playground link opens what the sender was looking at, and Playground says what a link leaves out.
+- Interface: `encodeLink(markdown, destination)`, `destinationOf`, `fenceInLink`, `diagramsOf` from `./link`; `skippedIn` from `./markdown`; `reader.update(..., { path, blockIndex, step })`. `open({ markdown, documentId, path, step, fence })` on the Playground is yours to extend.
+- Behavior: the link is encoded before the click, as now, and again whenever the view or the chosen step changes (`relay-change`), so the click never waits. Its destination is the view in sight, its fence number, and `current().step`, which lane b keeps in line with what's in sight and announces through `relay-change`. Lane b does that part, so test with a chosen step only. The notice after copying reads "Link copied. It opens on Payments at “Paid”." with only the parts that apply, then "It holds 1 of 3 diagrams. Left out: architecture-beta on line 5, C4Context on line 10." when something is left out, then the existing sentence about long links. A link with a destination opens there, paused. If the view or step isn't in it, the document opens as it would without one and a notice names what's missing. Download Markdown is enabled whenever there is source, and with an error it downloads the raw source.
+- Entry points: `actions`, `finish`, `selected`, `active`, `start`, `open`, `setMode`, theme and color redraws, `restore` after Edit this view; `openLink`, `route` and `startDraft` in `app.mjs`; `hashchange` to a second link; `relay preview`, which passes `onSave` and copies a file reference instead of a link.
+- Invalid inputs: a hand-edited query with an unknown view, a fence past the end, an empty step.
+- Mutations: the destination frozen at the first render; the step dropped when the mode changes; Download still disabled on an error; the count taken from the drawn views instead of the fences.
+- Decisions already made: one Copy link button. The address bar keeps the link it was opened with. No choice of theme or layout in the link.
+- Out of scope: `src/`, the landing page, new toolbar buttons.
+- Done when: `rr t --no-phases tests/playground-link.test.mjs tests/playground.test.mjs tests/playground-shell.test.mjs tests/apps-gantt.test.mjs` passes.
+
+#### Lane d brief
+
+- Goal: every answer from the command and the MCP server says what was drawn, what wasn't, and where the link opens.
+- Interface: `linkTo(playground, markdown, findings, destination?)` returns `Result<Link>` with `omitted: Skipped[]` in place of the number. `Summary.skipped` comes from the scaffold, and `Summary` gains `phoneWidth: 328`. `chooseView` picks the view and checks the step for `link`, `open`, `draw_diagram` and `drawView`, so the rules for names live in one place. MCP `structuredContent` for `draw_diagram` is the summary plus `picture: { view: string; line: number; step?: string; layout: 'wide' | 'phone'; drawn: boolean }` and `link?: string`.
+- Behavior: `check` and `describe` list each skipped fence as "document:5 skipped architecture-beta. Relay doesn't draw this type." `--json` has the same list. The phone column says the width it was compared with, such as "phone 311 x 420 of 328". `link` and `open` take `--view` and `--step`; the view is a path or `line N`, checked before a link is made. Text output still notes what was left out. `draw_diagram` links to the drawn view and step. When a document problem means the asked-for picture can't be drawn, the result has `isError: true`, the findings, and the summary. When only the browser is missing, it isn't an error, `drawn` is false and the reason stays in the text. A folder check prints a file that has skipped fences even when it has no findings. Tool descriptions say that `line N` works. Text with no fence that parses as one diagram is refused by `check_diagram` and `draw_diagram` with the same text inside a fence; prose without diagrams keeps today's answer.
+- Entry points: `check`, `check-many`, `sheet`, `link`, `open`, all MCP tools through `describe` and `summarize`; stdin (`-`) and a file.
+- Invalid inputs: `--step` without a story, an empty `--view`, a view inside a skipped fence, a document with only skipped fences.
+- Mutations: `omitted` missing from JSON only; a folder check that hides skipped fences; `isError` set when only the browser is missing; the link made without the step.
+- Decisions already made: a partial link succeeds. Output keys are added or changed without a version, because nobody uses them yet.
+- Out of scope: new MCP tools, configurable phone width, the guides in `docs/`.
+- Done when: `rr cli-unit`, `rr t --no-phases tests/author.test.mjs`, `rr cli-e2e e2e/mcp.test.ts`, `npm --prefix apps/cli run lint` and `npm --prefix apps/cli run typecheck` pass.
+- Review: `lane`, because `Summary` and the MCP result are public contracts.
+
+### Phase 2: Split a system safely, and follow a connection through it
+
+Demo: from a script, `extractParts` moves Shipping, Retry queue and Dead letters of `dense.md` into Dispatch with all boundary links. On a page, select Global traffic manager in `battle.md` and walk to West.
+Depends on: phase 1
+
+Extraction keeps every statement it doesn't need to change byte for byte. A chain that mixes moved and unmoved parts is rewritten link by link from the source's own connector text. The new part is declared in the group its parts came from, and links that cross go after the last group. A whole group can be chosen; its title becomes the default name. Identical links without labels merge and are reported. A `%%@kind` line moves with its part. These are refused with the line: any other command, style or class that names a moved part, a moved part with a diagram inside, a mention of a moved part in another view or plan, `linkStyle` with a number, a parent that is embedded, quoted or in a list, and a taken ID. Two links are identical when their ends, direction and connector text are the same and neither has a label, so a solid and a dotted one stay two. Parts from different groups go to the innermost group around all of them, or to none. A link that ends on a chosen group ends on the new part. Choosing every member of a group without the group is refused, with a repair that says to choose the group. An unnamed parent gets a view name. `relabelPart` changes the name everywhere another view restates the same part with the same old name, and leaves a different wording alone. Verification compiles the result and compares every part and link, so a mistake in rewriting is a refusal and never a wrong document.
+
+Following connections: a click, tap or Enter on a part of a still flowchart keeps it and its links at full strength, fades the rest, and lists From and To below the drawing as buttons with each link's label. A button moves to that part, scrolls it into view and keeps the last hop marked. Escape or a click on empty space clears. Selecting is one tab stop, and arrows move between connected parts. A part that opens keeps its Explore button, which covers it, so a click there still opens it. Such a part is reached through the From and To buttons and the arrows, and `src/explorer/` doesn't change. Print and exports don't change.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/author/extract/ | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | pending | | extract tests pass |
+| b | M | src/author/add-inside.ts, src/author/relabel.ts | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | pending | | its tests pass |
+| c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, scripts/bundles.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | pending | | its tests and bundle limits pass |
+
+### Phase 3: The agent and the person use the same tools
+
+Demo: an agent calls `extract_parts` over MCP and hands over a link. In `relay preview`, the person renames a part, adds a diagram inside another and moves two parts out, undoes one of them and saves.
+Depends on: phase 2
+
+The command gains `relay extract <file> <view> --parts a,b --id x --label "X"` and `relay add <file> <part> --type sequence`. MCP gains `extract_parts` and `add_diagram_inside`. Playground and `relay preview` gain a panel for the selected part: its name, Add a diagram inside, and Move into its own diagram, which lists the view's parts to tick. A click in the drawing or a choice in the panel selects a part, so a keyboard is enough. Each tool is one undo step: it replaces the changed span with `document.execCommand('insertText')`, which browsers record, where `setRangeText` and `value` aren't. The panel is hidden while one view is being edited alone, because its edits reach outside that text. The guides for agents (`docs/large-systems.md`, `docs/author-guide.md`, `loop.ts`, `skill.ts`) teach when to split, how to order a drawing for a reader, and which tool does it; I write those, with `Product.md`, `Apps.md`, `DESIGN.md`, `Architecture.md`, `docs/command.md`, `docs/agents.md` and `CHANGELOG.md`.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/mcp/, apps/cli/src/cli.ts, apps/cli/src/errors.ts | contracts, apps/cli/src/core/rename.ts | apps/cli/tests/edits.test.ts | gpt-6.3-astra | pending | | its tests, lint and typecheck pass |
+| b | M | apps/web/playground/, apps/web/preview/ | contracts, apps/web/playground/source.mjs | tests/playground-edits.test.mjs | gpt-6.3-astra | pending | | its tests pass |
+
+## Log
+
+- 2026-12-29: DEPTH_FIRST compared with MODEL_ORDER and GREEDY_MODEL_ORDER on every example. Only it fixes regional failover without making another drawing too wide.
+
+- Critique, 8 findings. Applied: skipped fences on `Publication`, one `chooseView`, the step that follows playback, a requested step on a kept figure, the undecided extraction cases, Explore and selection, the undo mechanism, restated names, `check-many`, review marks for phase 2 a and b and phase 3 a. Rejected: moving the command into phase 2, since it would need another lane's unfinished code; a separate review of the scaffold, since phase 1's review covers it before the tag.
+- Phase 2 lanes a and b and phase 3 lane a get `Review: lane` in their briefs: they add public functions, commands and tools.
+
+## Follow-ups
+
+- Show what an agent's outside change did in `relay preview`, by part name, and make it an undo step.

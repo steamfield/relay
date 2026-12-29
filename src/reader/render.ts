@@ -1,5 +1,5 @@
 import { failure, success, type Result } from '../contract.js'
-import type { Document } from '../markdown/index.js'
+import { skippedIn, type Document } from '../markdown/index.js'
 import type { CheckedOptions } from '../publish/options.js'
 import { analyze, DEFAULT_WIDTH, findings, options, report, type PublishOptions } from '../publish/checks.js'
 import type { PreparedRoot, Progress, Publication } from '../publish/prepare.js'
@@ -68,6 +68,7 @@ export async function render(
       width: opts.width ?? DEFAULT_WIDTH,
       roots: [],
       diagnostics,
+      skipped: skippedIn(doc, diagnostics),
       report: report(doc, id, diagnostics),
     }
     if (doc.roots.length) {

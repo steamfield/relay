@@ -18,7 +18,7 @@ import type { Article, ArticleOptions } from './render.js'
 
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
 /** `mode`, `theme` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
-export type Update = Pick<ArticleOptions, 'theme' | 'colors' | 'mode'> & { blockIndex?: number; documentId?: string; path?: string }
+export type Update = Pick<ArticleOptions, 'theme' | 'colors' | 'mode'> & { blockIndex?: number; documentId?: string; path?: string; step?: string }
 export interface Reader {
   article(): Article | undefined
   current(index?: number): (Current & { root: PreparedRoot; view: PreparedView }) | undefined
@@ -144,8 +144,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     template: HTMLElement,
     id: string,
     style: string,
-    path?: string,
-    blockIndex?: number,
+    { path, blockIndex, step }: Update,
   ): Result<Article> {
     const previous = documentId === id ? article : undefined
     const map = matches(previous, next)
@@ -155,8 +154,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     if (blockIndex !== undefined) {
       const block = next.document.blocks[blockIndex]
       if (!block) return failure('E_CONFLICT', 'The selected block is missing.', 'Reopen the current source.')
-      const target = next.roots.flatMap((r) => r.views).find((v) => v.fence.start === block.range.start)
-      path = target?.scene.path
+      const inFence = next.roots.flatMap((r) => r.views).filter((v) => v.fence.start === block.range.start)
+      path = (inFence.find((v) => v.scene.path === path) ?? inFence[0])?.scene.path
     }
     const destinations = next.roots.map((root) =>
       root.views.some(
@@ -180,7 +179,9 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         ? readdressed(before.current(), previous?.roots[prior]?.path ?? root.path, root.path)
         : repaired ? priorStale : undefined
       const start = requested === i ? path : saved?.path
-      const sameView = start === saved?.path
+      // A requested step is a new place, even in the view that's open.
+      const chosen = requested === i ? step : undefined
+      const sameView = start === saved?.path && chosen === undefined
       // The first pass has no links. Only the finished article knows which targets were drawn.
       const keepDrawing = started ? !root.ties : reusable && previousStyle === style
       if (before && sameView && keepDrawing) {
@@ -192,7 +193,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const copy = before && sameView && (sameSource || started)
       const result = enhance(
         element,
-        { path: start || undefined, step: sameView ? saved?.step : undefined },
+        { path: start || undefined, step: chosen ?? (sameView ? saved?.step : undefined) },
         () => changed(element),
         copy ? before.position() : undefined,
       )
@@ -267,21 +268,22 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   async function update(markdown: string, update: Update = {}): Promise<Result<Article>> {
     if (dead) return closed()
     const token = supersede()
-    const args = drawingOptions(update, ['documentId', 'path', 'mode', 'theme', 'colors', 'blockIndex'])
+    const args = drawingOptions(update, ['documentId', 'path', 'mode', 'theme', 'colors', 'blockIndex', 'step'])
     const refused = <T,>(result: T) => {
       compiler.stop()
       if (!article) clear()
       return result
     }
     if (!args.ok) return refused(args)
-    const { documentId: id = 'default', mode = opts.mode, theme, colors, path, blockIndex } = args.value
+    const { documentId: id = 'default', mode = opts.mode, theme, colors, path, blockIndex, step } = args.value
     if (
       typeof markdown !== 'string' ||
       (mode !== undefined && !['auto', 'light', 'dark'].includes(mode)) ||
       typeof id !== 'string' ||
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
-      (path !== undefined && !isPath(path))
+      (path !== undefined && !isPath(path)) ||
+      (step !== undefined && typeof step !== 'string')
     ) return refused(invalid())
     const chosen = theme === undefined && colors === undefined
       ? success(opts)
@@ -315,7 +317,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     }
     if (!live()) return obsolete()
     const style = JSON.stringify([mode, look, palette, swatches])
-    const replaced = result.ok ? replace(result.value, template, id, style, path, blockIndex) : result
+    const replaced = result.ok ? replace(result.value, template, id, style, { path, blockIndex, step }) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }

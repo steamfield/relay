@@ -1,6 +1,6 @@
 /** Prepares every diagram of a document in turn, and collects what went wrong. */
 import { failure, success, type Diagnostic, type Result } from '../contract.js'
-import type { Document, Root } from '../markdown/index.js'
+import { skippedIn, type Document, type Root, type Skipped } from '../markdown/index.js'
 import type { CheckedOptions } from './options.js'
 import {
   analyze,
@@ -23,6 +23,8 @@ export interface Publication {
   width: number
   roots: PreparedRoot[]
   diagnostics: Finding[]
+  /** The Mermaid fences without a drawing, in source order. */
+  skipped: Skipped[]
   report: ValidationReport
 }
 
@@ -80,7 +82,7 @@ export async function assembleParsed(
   const width = opts.width ?? DEFAULT_WIDTH
   const diagnostics = findings(doc, id, opts.warnings)
   if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
-    return success({ width, roots: [], diagnostics, report: report(doc, id, diagnostics) })
+    return success({ width, roots: [], diagnostics, skipped: skippedIn(doc, diagnostics), report: report(doc, id, diagnostics) })
   const built = new Map<Root, Built>()
   const stopped = new Map<Root, string>()
   const queue = doc.roots.map((_, index) => index)
@@ -109,7 +111,8 @@ export async function assembleParsed(
   // Completion order never affects the published order.
   const roots = doc.roots.flatMap((root) => built.get(root)?.prepared ?? [])
   diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
-  return success({ width, roots, diagnostics, report: report(doc, id, diagnostics, roots.length) })
+  const skipped = skippedIn(doc, diagnostics)
+  return success({ width, roots, diagnostics, skipped, report: report(doc, id, diagnostics, roots.length) })
 }
 
 export async function prepareDocument(

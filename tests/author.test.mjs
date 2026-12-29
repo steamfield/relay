@@ -49,7 +49,7 @@ test('a program gets the same facts as data', async () => {
     column: NARROW,
     valid: true,
     message: 'All selected diagrams are valid.',
-    parts: 6,
+    parts: 6, skipped: [],
   })
   assert.deepEqual(
     diagrams.map((views) => views.map(({ path, title, line, parts, fit }) => [path, title, line, parts, fit.kind])),

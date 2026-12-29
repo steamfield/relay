@@ -1,4 +1,5 @@
 /** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
+import type { Skipped } from '../markdown/index.js'
 import { success, type Diagram, type PictureKind, type Result } from '../contract.js'
 import type { Fit } from '../layout/fit.js'
 import { contentsOf, isOwnPart } from '../parts.js'
@@ -46,6 +47,8 @@ export interface Summary {
   diagrams: ViewSummary[][]
   /** Parts in all views, each counted where it belongs. */
   parts: number
+  /** The Mermaid fences without a drawing, in source order. */
+  skipped: Skipped[]
   findings: Omit<Finding, 'cause' | 'document' | 'revision'>[]
 }
 
@@ -78,7 +81,7 @@ export const partsIn = (diagrams: ViewSummary[][]) =>
   diagrams.flat().reduce((total, view) => total + view.parts, 0)
 
 /** Sums up a document that has already been prepared. */
-export function summarize({ width, roots, report }: Publication): Summary {
+export function summarize({ width, roots, skipped, report }: Publication): Summary {
   const diagrams = roots.map((root) => root.views.map(summarizeView))
   return {
     version: 1,
@@ -87,6 +90,7 @@ export function summarize({ width, roots, report }: Publication): Summary {
     message: report.message,
     diagrams,
     parts: partsIn(diagrams),
+    skipped,
     findings: report.diagnostics.map(({ document, revision, ...finding }) => finding),
   }
 }
