@@ -2,6 +2,9 @@
 import { failure, type Result } from '../../contract.js'
 import type { Document } from '../../markdown/index.js'
 import type { Edited } from '../edits.js'
+import { planMove } from './plan.js'
+import { verifyMove } from './verify.js'
+import { writeMove } from './write.js'
 
 /** Which parts to move, and the part that takes their place. */
 export interface Moving {
@@ -29,5 +32,14 @@ export interface Extraction extends Edited {
  * parts that stay are drawn at both levels. Returns an error and no text when anything else would change.
  */
 export function extractParts(document: Document, moving: Moving): Result<Extraction> {
-  return failure('E_UNSUPPORTED', 'Not written yet.', 'Wait for it.')
+  if (!Array.isArray(document?.roots))
+    return failure('E_INPUT', 'Expected a compiled document.', 'Pass the document from compileDocument.')
+  try {
+    const plan = planMove(document, moving)
+    if (!plan.ok) return plan
+    const edit = writeMove(document.markdown, plan.value)
+    return verifyMove(document, plan.value, edit)
+  } catch (cause) {
+    return failure('E_INTERNAL', 'Relay could not split this flowchart.', 'Check the diagram source.', { cause })
+  }
 }
