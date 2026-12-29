@@ -1,8 +1,6 @@
 /** Translate a choice in the drawing into one replacement in the source editor. */
 import { addInside, extractParts, relabelPart } from '@steamfield/relay/author'
-import { freeName } from '../../../dist/author/edits.js'
-import { isKeyword } from '../../../dist/source/names.mjs'
-import { refusal } from '../../../dist/source/mermaid/ids.js'
+import { partId } from '../../../dist/author/edits.js'
 import { changedSpan, normalize } from './source.mjs'
 
 /** Find the parsed view by fence as well as path, since two systems can have the same name. */
@@ -18,19 +16,12 @@ export function partsOf(doc, current) {
   return { doc, root, view, choices, blockIndex }
 }
 
-function newId(view, label) {
-  const base = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'part'
-  const taken = new Set([...view.nodes, ...view.groups].map((item) => item.id))
-  if (isKeyword(base, 'node') || refusal(base)) taken.add(base)
-  return freeName(base, taken)
-}
-
 /** Apply the selected tool to the revision that supplied the parts. */
 export function editParts({ doc, root, view }, { action, id, label, type, parts }) {
   const part = { root, view: view.path, id }
   if (action === 'rename') return relabelPart(doc, part, label)
   if (action === 'add') return addInside(doc, part, { type })
-  const into = { id: newId(view, label), label }
+  const into = { id: partId(view, label), label }
   return extractParts(doc, { root, view: view.path, parts, into })
 }
 

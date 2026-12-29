@@ -80,8 +80,9 @@ export function labelEdit(markdown: string, view: ParsedView, item: Item, words:
   const label = labelRange?.start === range.start ? undefined : labelRange
   const plain = words.replace(/["#&<>\\`;%]/g, (character) => '#' + character.charCodeAt(0) + ';')
     .replaceAll('\n', '<br/>')
-  // Ordinary words in a flowchart read the same without quotes, so they stay as an author writes them.
-  const ordinary = !view.type && /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(plain)
+  // Ordinary words in plain brackets read the same without quotes, so they stay as an author writes them.
+  const bracketed = label && markdown[label.start - 1] === '[' && markdown[label.end] === ']'
+  const ordinary = !view.type && bracketed && /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(plain)
   const quote = label && !ordinary && (!view.type || view.type === 'er') && !/["`]/.test(markdown[label.start - 1])
   const name = {
     range, label,

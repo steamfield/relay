@@ -1,4 +1,6 @@
 /** Keep the parts panel on the drawing in use and send its edits through the source editor. */
+import { insert, undoWhileHidden } from './native-edit.mjs'
+
 const fields = `
   <fieldset>
     <div class="pg-tools">
@@ -38,30 +40,9 @@ function checkbox({ id, label }) {
   return field
 }
 
-function insert(input, { start, end, text, selection }) {
-  const focus = document.activeElement
-  const { scrollLeft, scrollTop } = input
-  const editor = input.closest('.pg-edit')
-  const hidden = !input.getClientRects().length
-  // A native undo step needs a rendered textarea, even when only the preview is showing.
-  if (hidden) editor.classList.add('pg-writing')
-  try {
-    input.focus({ preventScroll: true })
-    input.setSelectionRange(start, end)
-    if (!document.execCommand('insertText', false, text))
-      input.setRangeText(text, start, end, 'end')
-    if (selection) input.setSelectionRange(...selection)
-    if (!hidden && selection) {
-      const line = input.value.slice(0, selection[0]).split('\n').length
-      input.scrollTop = (line - 3) * parseFloat(getComputedStyle(input).lineHeight)
-    } else {
-      input.scrollTo(scrollLeft, scrollTop)
-      focus.focus({ preventScroll: true })
-    }
-  } finally {
-    editor.classList.remove('pg-writing')
-  }
-}
+// A one-line field can't hold a line break, so it shows the tag an author would write.
+const shownName = (label) => label.replaceAll('\n', '<br/>')
+const namedBy = (field) => field.value.trim().replace(/<br\s*\/?>/gi, '\n')
 
 /** Mount the controls shared by Playground and the local file preview. */
 export function mountParts({ input, article, parts: toggle, tools }, change) {
@@ -74,14 +55,16 @@ export function mountParts({ input, article, parts: toggle, tools }, change) {
   const move = tools.querySelector('details')
   const choices = tools.querySelector('.pg-choices')
   const notice = tools.querySelector('[role=status]')
+  const events = new AbortController()
   let edits, draft, current, shown, writing = false
 
   function choose(id) {
     const item = shown.choices.find((choice) => choice.id === id)
     if (!item) return
     part.value = id
-    name.value = item.label
-    for (const box of choices.querySelectorAll('input')) box.checked = box.value === id
+    name.value = shownName(item.label)
+    // Once a person is picking what to move, looking at another part mustn't undo it.
+    if (!move.open) for (const box of choices.querySelectorAll('input')) box.checked = box.value === id
     notice.textContent = ''
   }
 
@@ -100,21 +83,21 @@ export function mountParts({ input, article, parts: toggle, tools }, change) {
     const same = shown?.root === next.root && shown.view.path === next.view.path
     const previous = same && shown.choices.find((item) => item.id === part.value)
     shown = next
-    const selected = next.choices.find((item) => item.id === previous?.id) ?? next.choices[0]
+    // A view draws its neighbors too, and a person came to edit its own parts.
+    const selected = next.choices.find((item) => item.id === previous?.id) ??
+      next.choices.find((item) => !item.outside) ?? next.choices[0]
     const keep = previous && previous.id === selected.id && previous.label === selected.label
     const typed = keep && name.value
     const checked = keep && new Set([...choices.querySelectorAll(':checked')].map((box) => box.value))
     part.replaceChildren(...next.choices.map(({ label, id }) => new Option(label, id)))
     move.hidden = !!next.view.type
     choices.replaceChildren(...next.choices.map(checkbox))
+    if (!keep) move.open = false
     choose(selected.id)
     if (keep) {
       name.value = typed
       for (const box of choices.querySelectorAll('input')) box.checked = checked.has(box.value)
-    } else {
-      move.open = false
-      into.value = ''
-    }
+    } else into.value = ''
   }
 
   function update(next, selected, pending) {
@@ -149,18 +132,28 @@ export function mountParts({ input, article, parts: toggle, tools }, change) {
   }
 
   part.onchange = () => choose(part.value)
-  function pick(event) {
-    if (!shown || tools.hidden || !current?.element.contains(event.target)) return
-    const hit = event.target.closest('[data-node],[data-group]')
-    if (hit) choose(hit.dataset.node ?? hit.dataset.group)
+  function pick(id) {
+    choose(id)
+    const box = [...choices.querySelectorAll('input')].find(({ value }) => value === id)
+    if (box && move.open) box.checked = true
   }
-  article.addEventListener('click', pick)
+  const isInUse = (target) => shown && !tools.hidden && current?.element.contains(target)
+  article.addEventListener('click', ({ target }) => {
+    const hit = isInUse(target) && target.closest('[data-node],[data-group]')
+    if (hit) pick(hit.dataset.node ?? hit.dataset.group)
+  }, { signal: events.signal })
+  // The arrow keys follow a link to another part.
+  article.addEventListener('keyup', ({ target, key }) => {
+    const id = isInUse(target) && target.closest('.relay-map')?.dataset.trace
+    if (id && id !== part.value && (key.startsWith('Arrow') || key === 'Enter')) choose(id)
+  }, { signal: events.signal })
+  undoWhileHidden(input, events.signal)
 
   tools.onsubmit = (event) => {
     event.preventDefault()
     if (!shown || !current || tools.hidden || !event.submitter) return
     const action = event.submitter.value
-    const label = (action === 'move' ? into : name).value.trim()
+    const label = namedBy(action === 'move' ? into : name)
     const parts = [...choices.querySelectorAll(':checked')].map((box) => box.value)
     const edit = edits.editParts(shown, { action, id: part.value, label, type: type.value, parts })
     if (!edit.ok) {
@@ -188,7 +181,7 @@ export function mountParts({ input, article, parts: toggle, tools }, change) {
     get writing() { return writing },
     destroy() {
       current = shown = draft = undefined
-      article.removeEventListener('click', pick)
+      events.abort()
     },
   }
 }

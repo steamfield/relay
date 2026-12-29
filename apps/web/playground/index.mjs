@@ -15,6 +15,15 @@ import './style.css'
 import './colors.css'
 import './parts.css'
 
+/** Where an edit of the parts leads, unless the author has undone it or changed it since. */
+function destinationIn(compiler, { source, destination: { index, path } }) {
+  const doc = compiler.compileDocument(source)
+  const start = doc.ok && doc.value.blocks[index]?.range.start
+  const isThere = doc.ok && doc.value.roots.some(({ views }) =>
+    views.some((view) => view.path === path && view.fence.start === start))
+  return isThere ? { path, blockIndex: index } : undefined
+}
+
 /** Check the whole destination before asking the reader to move, so a missing step opens the usual view. */
 function linkedPlace(doc, { fence, path, step }) {
   const block = fence && doc.blocks[fence - 1]
@@ -206,6 +215,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     const parsed = proposal(loaded.value, draft.raw, draft.target)
     if (parsed.ok) Object.assign(draft, parsed.value)
     let place = target && { path: target.path, blockIndex: target.index }
+    if (draft.destination && parsed.ok) place = destinationIn(loaded.value, draft) ?? place
     let notice
     if (draft.opening && parsed.ok) {
       const doc = loaded.value.compileDocument(draft.source)
@@ -225,6 +235,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       : parsed
     if (version !== sequence || destroyed) return
     draft.opening = undefined
+    if (result.ok) draft.destination = undefined
     finish(result, loaded.value)
     if (notice) announce(notice)
   }
@@ -327,7 +338,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     highlight(ui)
     sync()
     position()
-    schedule(false, target)
+    // It outlives this redraw, which the next keystroke can replace.
+    if (target) draft.destination = target
+    schedule(false)
     onChange?.()
   }
   input.oninput = () => { if (!parts.writing) change() }

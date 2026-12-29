@@ -34,6 +34,8 @@
 .pg-parts details form { max-width:360px }
 .pg-parts [role=status]:not(:empty) { margin-top:8px; color:var(--relay-failed); overflow-wrap:anywhere }
 .pg-parts :is(input,select,summary):focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
+/* The panel has the selected part's name already, and the drawing needs the room. */
+.pg-parts:not([hidden]) ~ .pg-canvas .relay-trace { display:none }
 @container (max-width: 570px) {
   .pg-tools { grid-template-columns:1fr 1fr; align-items:end }
   .pg-tools > label { grid-column:1/-1 }

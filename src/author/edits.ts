@@ -5,6 +5,8 @@ import { spelledPath } from '../paths.js'
 import { isPath } from '../payload/check.js'
 import type { ParsedView } from '../source/index.js'
 import { outerSource } from '../source/mermaid/embeds.js'
+import { refusal } from '../source/mermaid/ids.js'
+import { isKeyword } from '../source/names.mjs'
 import { namesRun } from './changes.js'
 
 /** One replacement in the Markdown an edit started from. */
@@ -95,10 +97,20 @@ export function freeName(base: string, taken: Set<string>) {
   return name
 }
 
+const hyphenated = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** Returns an ID for a new part from its name, one that Mermaid accepts and nothing in the view has. */
+export function partId({ nodes, groups }: ParsedView, name: string) {
+  const base = hyphenated(name) || 'part'
+  // Mermaid reads an ID such as end-user as its own word end.
+  const usable = isKeyword(base, 'node') || refusal(base) ? 'part-' + base : base
+  return freeName(usable, new Set([...nodes, ...groups].map(({ id }) => id)))
+}
+
 /** Returns the path of a diagram that starts a run. An unnamed one gets a free name from its title, or `system`. */
 export function rootName(document: Document, view: ParsedView) {
   if (view.pathRange) return view.path
   const taken = new Set(document.roots.map(({ path }) => path))
-  const base = view.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system'
+  const base = hyphenated(view.title) || 'system'
   return freeName(base, taken)
 }

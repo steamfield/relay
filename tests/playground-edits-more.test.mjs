@@ -162,6 +162,64 @@ test('clicking a group title selects its name and ticks the group', async (t) =>
   assert.ok(await panel.getByRole('checkbox', { name: 'Store' }).isChecked())
 })
 
+test('Undo and Redo work while the source is hidden', async (t) => {
+  const { page, button, input, rename, ready } = await open(t)
+  await button('Hide source').click()
+  await rename('Storefront')
+  await page.keyboard.press(undo)
+  await ready()
+  assert.equal(await input.inputValue(), shop)
+  assert.equal(await input.isVisible(), false)
+  await page.keyboard.press(undo.replace('+', '+Shift+'))
+  await ready()
+  assert.equal(await input.inputValue(), shop.replace('Website', 'Storefront'))
+})
+
+test('typing right after Add still opens the diagram it added', async (t) => {
+  const { page, button, input, part } = await open(t)
+  await part.selectOption({ label: 'Orders' })
+  await button('Add').click()
+  await input.press('ArrowRight')
+  await input.press('x')
+  await page.getByText(/shop.api ·/).waitFor()
+  assert.equal(await part.evaluate((el) => el.selectedOptions[0].label), 'New partx')
+})
+
+test('a name of two lines keeps its line break', async (t) => {
+  const source = shop.replace('Website', 'Web<br/>site')
+  const { button, name, rename, input } = await open(t, source)
+  assert.equal(await name.inputValue(), 'Web<br/>site')
+  await button('Rename').click()
+  assert.equal(await input.inputValue(), source)
+  await rename('Web<br/>shop')
+  assert.equal(await input.inputValue(), source.replace('[Web<br/>site]', '["Web<br/>shop"]'))
+})
+
+test('looking at parts keeps the ones already ticked to move, and a click ticks one more', async (t) => {
+  const { page, panel, name } = await open(t)
+  await panel.getByText('Move into its own diagram').click()
+  await panel.getByRole('checkbox', { name: 'Orders' }).check()
+  await page.locator('.pg-article [data-layout]:visible [data-node=db]').click()
+  assert.equal(await name.inputValue(), 'Database')
+  assert.equal(await panel.getByRole('checkbox', { checked: true }).count(), 3)
+})
+
+test('the arrow keys that follow a link choose its part in the panel', async (t) => {
+  const { page, name } = await open(t)
+  await page.locator('.pg-article [data-layout]:visible [data-node=web]').click()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await name.inputValue(), 'Orders')
+})
+
+test('parts can move into one whose name Mermaid would read as its own word', async (t) => {
+  const { panel, button, input, ready } = await open(t)
+  await panel.getByText('Move into its own diagram').click()
+  await panel.getByLabel('Name of the new part').fill('End user')
+  await button('Move').click()
+  await ready()
+  assert.match(await input.inputValue(), /%%@view shop\.part-end-user\n/)
+})
+
 async function preview(t, markdown) {
   const dir = await mkdtemp('.qa/preview-parts-')
   const path = dir + '/shop.md'

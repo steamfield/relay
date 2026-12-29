@@ -125,3 +125,8 @@ test('ordinary words stay without quotes, also the ones Mermaid uses itself', ()
     assert.equal(labels(markdown)[0].a, name)
   }
 })
+
+test('a name in settings keeps its quotes, where a bare one could be read as something else', () => {
+  const source = flow('a@{ shape: rect, label: Old } --> b[Bank]')
+  assert.match(value(relabel(source, 'a', 'true')).markdown, /label: "true"/)
+})
