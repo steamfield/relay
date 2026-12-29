@@ -287,3 +287,29 @@ test('flowchart receipts reserve space before the later deliveries depart', asyn
   })
   assert.equal(new Set(heights).size, 1, heights.join(', '))
 })
+
+test('a chosen step stays selected during its run, then replay, pause and completion follow the clock', async (t) => {
+  const page = await stage(t, 'shop')
+  await page.evaluate(() => {
+    document.addEventListener('relay-select', ({ detail }) => { window.lastStep = detail.step })
+  })
+  const selected = () => page.evaluate(() => window.lastStep)
+  await press(page, 'Charge')
+  await page.evaluate(() => advance(300))
+  assert.equal(await selected(), 'charge')
+  await press(page, 'Restart')
+  assert.equal(await selected(), null)
+  await page.evaluate(() => {
+    advance(3500)
+    window.lastStep = undefined
+  })
+  await press(page, 'Pause')
+  assert.equal(await selected(), 'charge')
+  await press(page, 'Continue')
+  await page.evaluate(() => {
+    advance(6400)
+    window.lastStep = undefined
+    advance(100)
+  })
+  assert.equal(await selected(), 'paid')
+})

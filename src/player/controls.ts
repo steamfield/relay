@@ -1,7 +1,7 @@
 /** Binds the playback controls and describes the current frame. */
 import { playerFor } from './playable.js'
 import { names } from '../story/account.js'
-import { sample, still } from '../story/sample.js'
+import { sample, still, type Frame } from '../story/sample.js'
 import { clock, type Cursor } from './clock.js'
 import { deliveries } from './controls/deliveries.js'
 import { track } from './controls/track.js'
@@ -91,7 +91,7 @@ export const controls: Controls = (host, view, paint, options) => {
     button.setAttribute('aria-label', button.textContent)
     button.title = step.caption
     button.className = 'relay-stop'
-    button.addEventListener('click', () => choose(step), { signal })
+    button.addEventListener('click', () => player.run(step), { signal })
     steps.insertBefore(button, next)
     return button
   }
@@ -111,7 +111,9 @@ export const controls: Controls = (host, view, paint, options) => {
   const total = automatic
     ? story.steps.flatMap(({ timed }) => timed.flatMap(({ transfers }) => transfers)).length
     : entries.length
-  const length = total + (automatic ? ' message' : ' step') + (total === 1 ? '' : 's')
+  const length = automatic && total < view.edges.length
+    ? total + ' of ' + view.edges.length + ' messages on this path'
+    : total + (automatic ? ' message' : ' step') + (total === 1 ? '' : 's')
 
   let previous = ''
   let playing = false
@@ -138,6 +140,21 @@ export const controls: Controls = (host, view, paint, options) => {
     messages.replaceChildren(...entries[displayed()].list.map((d) => d.button))
   }
 
+  let selected: string | null = null
+  let lastTime: number | undefined
+  function reportStep(cursor: Cursor, frame: Frame, wasPlaying: boolean) {
+    const time = cursor.poster ? undefined : cursor.time
+    const stopped = !playing && (wasPlaying || time !== lastTime)
+    lastTime = time
+    // A one-step run names its destination on the first frame. Keep it during the journey.
+    if (playing && !cursor.step && cursor.time > 0 && !frame.settled) return
+    const finished = frame.settled ? frame.step : story.steps.findLast((s) => s.settleAt <= cursor.time)?.id
+    const step = cursor.poster ? null : cursor.step ?? finished ?? null
+    if (!stopped && step === selected) return
+    selected = step
+    host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step } }))
+  }
+
   function update(cursor: Cursor) {
     const { poster, reduced, time } = cursor
     const frame = poster ? still(view) : sample(view, time)
@@ -145,6 +162,7 @@ export const controls: Controls = (host, view, paint, options) => {
     if (reduced) frame.flights = []
     paint(frame, cursor)
     if (signal.aborted) return
+    const wasPlaying = playing
     playing = cursor.playing
     const timeText = seconds(shown) + ' / ' + seconds(story.total) + ' s'
     slider.value = String(Math.floor(shown))
@@ -152,8 +170,14 @@ export const controls: Controls = (host, view, paint, options) => {
     elapsed.textContent = timeText
     const state = poster ? 'Preview' : playing ? 'Playing' : time === story.total ? 'Complete' : 'Paused'
     const key = [frame.step, state, frame.outcomes.length, reduced].join(':')
-    if (key === previous) return
-    previous = key
+    if (key !== previous) {
+      previous = key
+      showStatus(frame, state, cursor)
+    }
+    if (!signal.aborted) reportStep(cursor, frame, wasPlaying)
+  }
+
+  function showStatus(frame: Frame, state: string, { reduced, poster, time }: Cursor) {
     const index = story.steps.findIndex((step) => step.id === frame.step)
     const transport = element('transport')
     const scrub = element('scrub')
@@ -190,13 +214,9 @@ export const controls: Controls = (host, view, paint, options) => {
   const player = clock(host.closest<HTMLElement>('.relay-stage') ?? host, story, options, update)
   const resize = new ResizeObserver(revealLatest)
   resize.observe(messages)
-  function choose(step: (typeof story.steps)[number]) {
-    player.run(step)
-    host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step: step.id } }))
-  }
   function adjacent(delta: number) {
     const step = story.steps[current! + delta]
-    if (step) choose(step)
+    if (step) player.run(step)
   }
   prev.addEventListener('click', () => adjacent(-1), { signal })
   next.addEventListener('click', () => adjacent(1), { signal })
