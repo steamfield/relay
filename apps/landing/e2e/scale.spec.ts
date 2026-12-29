@@ -255,7 +255,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
     contextOptions: { reducedMotion: "reduce" },
   });
 
-  test("a tap lights a part, and a tap elsewhere clears it", async ({ page }) => {
+  test("a tap selects a part, and a tap on empty space clears it", async ({ page }) => {
     await page.goto("/");
     await comeNear(page);
     await part(page, "events").tap();
@@ -265,7 +265,8 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
         parts: ["background", "catalog", "events", "orders", "reporting"],
         links: ["catalog>events", "events>background", "events>reporting", "orders>events"],
       });
-    await page.getByRole("heading", { name: "Large systems" }).tap();
+    await expect(scale(page).getByRole("group", { name: "Event stream" })).toBeVisible();
+    await drawing(page).tap({ position: { x: 2, y: 2 } });
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
 });

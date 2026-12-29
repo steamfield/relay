@@ -1,7 +1,5 @@
 /** Follows connections in the two published drawings of a still flowchart. */
-import { partIn } from './gantt-shown.js'
 
-const promptAt = 8
 type Hop = { part: Part; route: string; label?: string }
 type Part = { id: string; name: string; from: Hop[]; to: Hop[]; members: Part[] }
 
@@ -19,7 +17,6 @@ function connections(map: HTMLElement) {
     const member = parts.get(dataset.part!)
     if (member) parts.get(dataset.in!)?.members.push(member)
   }
-  let count = 0
   for (const { dataset } of map.querySelectorAll<SVGGElement>('[data-layout=wide] [data-route]')) {
     const { route, label, both } = dataset
     const from = parts.get(dataset.from!), to = parts.get(dataset.to!)
@@ -30,11 +27,11 @@ function connections(map: HTMLElement) {
       to.to.push({ part: from, route, label })
       from.from.push({ part: to, route, label })
     }
-    count++
   }
-  const nodes = [...parts.values()].filter((part) => !part.members.length)
-  const start = nodes.find((part) => !part.from.length) ?? nodes[0]
-  return { parts, start, count }
+  const linked = [...parts.values()].filter((part) => part.from.length || part.to.length)
+  const nodes = linked.filter((part) => !part.members.length)
+  const start = nodes.find((part) => !part.from.length) ?? nodes[0] ?? linked[0]
+  return { parts, start }
 }
 
 function highlight(map: HTMLElement, selected?: Part, last?: string) {
@@ -56,22 +53,41 @@ function highlight(map: HTMLElement, selected?: Part, last?: string) {
   }
 }
 
-/** Center within the map. Only a reader's move can also scroll the page above the panel. */
+/** The part's outline in the drawing this width shows. */
+function outlineOf(map: HTMLElement, { id }: Part) {
+  const name = CSS.escape(id)
+  const outlines = map.querySelectorAll(`[data-node="${name}"] .face,[data-group="${name}"] :is(rect,path)`)
+  return [...outlines].find((item) => item.getClientRects().length)
+}
+
+/** What scrolls the map up and down: the nearest scrolling box around it, or the page. */
+function scrollerOf(map: HTMLElement) {
+  for (let box = map.parentElement; box && box !== document.body; box = box.parentElement)
+    if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)) return box
+}
+
+/** Center within the map. Only a reader's move can also scroll what holds the map, to clear the panel. */
 function center(map: HTMLElement, part: Part, panel?: HTMLElement) {
-  const box = partIn(map, part.id)?.getBoundingClientRect()
+  const box = outlineOf(map, part)?.getBoundingClientRect()
   if (!box) return
   const bounds = map.getBoundingClientRect()
+  // A host can zoom the map. Boxes are measured on screen, and the map scrolls in its own pixels.
+  const zoom = bounds.width / map.offsetWidth
   const behavior = panel && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
   // Account for the map's own scroll before moving the page, even while it is still animating.
   const available = map.scrollHeight - map.clientHeight
-  const middle = box.top - bounds.top + (box.height - map.clientHeight) / 2
+  const middle = (box.top - bounds.top + box.height / 2) / zoom - map.clientHeight / 2
   const top = Math.max(0, Math.min(available, map.scrollTop + middle)) - map.scrollTop
-  map.scrollBy({ left: box.left - bounds.left + (box.width - map.clientWidth) / 2, top, behavior })
+  map.scrollBy({ left: (box.left - bounds.left + box.width / 2) / zoom - map.clientWidth / 2, top, behavior })
   if (!panel) return
-  const above = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
-  const below = innerHeight - panel.getBoundingClientRect().height
-  if (box.top - top < above || box.bottom - top > below)
-    window.scrollBy({ top: box.top - top + (box.height - above - below) / 2, behavior })
+  const scroller = scrollerOf(map)
+  const frame = scroller?.getBoundingClientRect()
+  const padding = parseFloat(getComputedStyle(scroller ?? document.documentElement).scrollPaddingTop) || 0
+  const above = Math.max(0, frame?.top ?? 0) + padding
+  const below = Math.min(innerHeight, frame?.bottom ?? innerHeight) - panel.getBoundingClientRect().height
+  const start = box.top - top * zoom
+  if (start < above || start + box.height > below)
+    (scroller ?? window).scrollBy({ top: start + (box.height - above - below) / 2, behavior })
 }
 
 function button(text: string, click: () => void) {
@@ -116,7 +132,8 @@ function choices(selected: Part, walk: Walk, last?: string) {
   return group
 }
 
-function controls(map: HTMLElement, start: Part, prompt: boolean) {
+function controls(map: HTMLElement, start: Part) {
+  const prompt = map.dataset.follow !== undefined
   const panel = document.createElement('div')
   panel.className = 'relay-trace'
   const status = document.createElement('span')
@@ -186,11 +203,11 @@ function listen(
 
 /** Lets a reader select a part and walk along its links. */
 export function trace(figure: HTMLElement, map: HTMLElement): { destroy(): void } {
-  const { parts, start, count } = connections(map)
-  if (!start || !count) return { destroy() {} }
+  const { parts, start } = connections(map)
+  if (!start) return { destroy() {} }
   const events = new AbortController()
   const selected = () => parts.get(map.dataset.trace!)
-  const ui = controls(map, start, count >= promptAt)
+  const ui = controls(map, start)
   listen(figure, map, parts, start, ui, events.signal)
   map.dataset.tracing = ''
   map.setAttribute('aria-keyshortcuts', 'Enter ArrowLeft ArrowUp ArrowRight ArrowDown Escape')

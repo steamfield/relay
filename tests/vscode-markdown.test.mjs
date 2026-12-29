@@ -245,6 +245,17 @@ test('an open part stays open while its document is edited', async (t) => {
   await drawn(page, 'Checkout')
 })
 
+test('an edit elsewhere keeps the part a reader is following', async (t) => {
+  const { page, update } = await preview(t, fence('flowchart LR\na[Site] --> b[Orders]') + '\nText\n')
+  await page.locator('.relay-map[data-tracing]').waitFor()
+  await page.locator('[data-layout]:visible [data-node=a]').click()
+  const site = page.getByRole('group', { name: 'Site', exact: true })
+  await site.waitFor()
+  await update(fence('flowchart LR\na[Site] --> b[Orders]') + '\nOther text\n')
+  await page.getByText('Other text').waitFor()
+  await site.waitFor()
+})
+
 test('a plan leads to the part it changes in another diagram, also after an edit', async (t) => {
   const plan = readFileSync('Examples/plan.md', 'utf8')
   const { page, update } = await preview(t, plan)

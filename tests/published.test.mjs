@@ -16,9 +16,9 @@ import { document, value } from './fixtures.mjs'
 // around it, and when a waiting label got room for the widest system font, and when still flowcharts began to carry what a reader follows from part to part. When a change to the page is meant, look at the drawings first, then record the new hash.
 const pages = {
   'Examples/shop': '8dd54ad6c7c2947482bc67d503f7bcb0df1df9cd2acba87e8a75de4e73b18979',
-  'Examples/platform': '344ec46ef0821594c4cc07e243ce61aac18aa82c9b8ab8f799d14dc2ca76b0f5',
+  'Examples/platform': 'e1a42e5b2d64e65d42c1d97da4b15c65503ce3eecdd242aa48692f811f43c7e8',
   'Examples/relay-walkthrough': '50ad5562cc42251c8b97c4b8ea9e7db4ab3f0d9ace7cc8604bac862fe3027b86',
-  'apps/landing/src/diagrams/shop': 'f770ee003dad237b33beff82fc709cb974884e06f9de64664cd828f142932a1a',
+  'apps/landing/src/diagrams/shop': 'f5de2f31bf360574644538f927f8d12f67f0e77f529e524c81708065e782c206',
   'apps/landing/src/diagrams/checkout': 'ac18b82d980b9d16b210196075b4222b58143eda74fc64f80ab2c67587c7e280',
 }
 

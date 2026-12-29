@@ -60,11 +60,14 @@ function rebuild(item) {
   const playing = inFigures(item, '.relay-controls button').some((button) => button.textContent.trim() === 'Pause')
   const open = details(item).map((section) => section.open)
   const position = live.position?.()
+  const followed = maps(item).map(({ dataset: { trace, hop } }) => ({ trace, hop }))
   live.destroy?.()
   place(item)
   item.live.element.inert = !!item.stale
   return () => {
     start(item, {}, position)
+    for (const [index, { dataset }] of maps(item).entries())
+      for (const [name, value] of Object.entries(followed[index] ?? {})) if (value) dataset[name] = value
     details(item).forEach((section, index) => {
       if (open[index] === undefined || open[index] === section.open) return
       // A story pauses when a reader opens its walkthrough. Opening it again here isn't that.

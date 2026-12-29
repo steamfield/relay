@@ -1,6 +1,8 @@
 /** What every edit of a document shares: its result, how it's applied, and the errors that have to be fixed first. */
-import type { Span } from '../contract.js'
+import { failure, success, type Result, type Span } from '../contract.js'
 import type { Block, Document, Root } from '../markdown/index.js'
+import { spelledPath } from '../paths.js'
+import { isPath } from '../payload/check.js'
 import type { ParsedView } from '../source/index.js'
 import { outerSource } from '../source/mermaid/embeds.js'
 import { namesRun } from './changes.js'
@@ -64,6 +66,19 @@ export function errorsInRun(document: Document, run: Root) {
     const errors = errorsIn(document, block)
     return errors.length && (fences.has(block) || namesRun(block.body, run)) ? errors : []
   })
+}
+
+/** Returns the view an edit starts in, or the errors that keep its run, or the view itself, from being read. */
+export function viewFor(document: Document, root: number, path: string): Result<{ run: Root; view: ParsedView }> {
+  const run = document.roots[root]
+  const view = run?.views.find((view) => view.path === path)
+  const errors = run ? errorsInRun(document, run) : []
+  // A diagram that couldn't be read leaves no view behind.
+  if (!errors.length && !view) errors.push(...document.diagnostics.filter(({ code }) => code.startsWith('E_')))
+  if (errors.length) return { ok: false, diagnostics: errors }
+  if (view) return success({ run, view })
+  return failure('E_REFERENCE', 'There is no view ' + (isPath(path) ? spelledPath(path) : path) + ' in this run.',
+    'Choose a view from the document.', { range: run?.views[0].fence })
 }
 
 /** Returns the name, with the first free number after it when it's taken. */

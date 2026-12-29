@@ -10,7 +10,7 @@ import { statementsIn, targetsOf } from '../../source/mermaid/clicks.js'
 import { refusal } from '../../source/mermaid/ids.js'
 import { codeOf, parseGraph, type Range, type Tree } from '../../source/mermaid/parse.js'
 import { isKeyword } from '../../source/names.mjs'
-import { errorsInRun, rootName } from '../edits.js'
+import { rootName, viewFor } from '../edits.js'
 import { mentionsIn } from '../mentions.js'
 import type { Extraction, Moving } from './index.js'
 
@@ -194,16 +194,9 @@ function sourceBlock(document: Document, parent: ParsedView): Result<Block> {
 export function planMove(document: Document, moving: Moving): Result<Plan> {
   const invalid = requestProblem(moving)
   if (invalid) return invalid
-  const run = document.roots[moving.root]
-  const errors = run && errorsInRun(document, run)
-  if (errors?.length) return { ok: false, diagnostics: errors }
-  const parent = run?.views.find(({ path }) => path === moving.view)
-  if (!parent && !document.roots.length) {
-    const errors = document.diagnostics.filter(({ code }) => code.startsWith('E_'))
-    if (errors.length) return { ok: false, diagnostics: errors }
-  }
-  if (!parent) return failure('E_REFERENCE', 'There is no view ' + moving.view + ' in this run.',
-    'Choose a view from the document.')
+  const found = viewFor(document, moving.root, moving.view)
+  if (!found.ok) return found
+  const { run, view: parent } = found.value
   const source = sourceBlock(document, parent)
   if (!source.ok) return source
   const block = source.value

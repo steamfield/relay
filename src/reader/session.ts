@@ -230,6 +230,9 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           // The figure has the font and the frames of a theme for everything in it.
           for (const name of figure!.style) diagram.style.setProperty(name, figure!.style.getPropertyValue(name))
           diagram.inert = true
+          // Nothing can clear a selection here, so the whole picture is at full strength.
+          delete diagram.dataset.tracing
+          delete diagram.dataset.follow
           stale = { index: edited, path, step, diagram }
         }
       } else stale = priorStale

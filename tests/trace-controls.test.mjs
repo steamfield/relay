@@ -17,6 +17,19 @@ const shop = [
   fence('flowchart LR', 'd[Desk]', '%%@relay 1', '%%@view shop.b'),
 ].join('\n')
 
+/** Draws a document in the page's `main` with the reader. */
+async function readerOn(page, markdown) {
+  const bundle = await build({
+    entryPoints: ['@steamfield/relay/reader'], bundle: true, format: 'iife', globalName: 'Relay', write: false,
+  })
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  await page.evaluate(async (source) => {
+    window.reader = Relay.mountReader(document.querySelector('main')).value
+    await reader.update(source)
+  }, markdown)
+  await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
+}
+
 test('the exported SVG of a still flowchart has the same bytes as before tracing', async () => {
   const svg = value(renderSvg(value(await compile(bodies(source)[0]))))
   assert.equal(createHash('sha256').update(svg).digest('hex'),
@@ -97,15 +110,7 @@ test('a two-way link appears on both sides and selecting a group lights its memb
 
 test('a mode change restores the selection and the link back in an explorer', async (t) => {
   const page = await open(t, '<main></main><div style="height:200vh"></div>', { mount: false })
-  const bundle = await build({
-    entryPoints: ['@steamfield/relay/reader'], bundle: true, format: 'iife', globalName: 'Relay', write: false,
-  })
-  await page.addScriptTag({ content: bundle.outputFiles[0].text })
-  await page.evaluate(async (source) => {
-    window.reader = Relay.mountReader(document.querySelector('main')).value
-    await reader.update(source)
-  }, shop)
-  await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
+  await readerOn(page, shop)
   await page.locator('[data-layout]:visible [data-node=a]').click()
   await group(page, 'Site').getByRole('button', { name: 'Orders' }).click()
   await group(page, 'Orders').getByRole('button', { name: 'Books' }).focus()
@@ -158,18 +163,73 @@ test('destroy restores both drawings of a standalone figure and removes the cont
   await page.evaluate(() => current.destroy())
 })
 
-test('loading tracing leaves a tall drawing and the text below it in place', async (t) => {
-  const html = await article(fence('flowchart TB', 'a --> b --> c --> d --> e --> f --> g --> h', '%%@relay 1'))
-  const page = await open(t, html, { height: 600, mount: false })
-  const layout = () => page.evaluate(() => [
-    document.querySelector('.relay-map').getBoundingClientRect().height,
-    document.querySelector('.room:last-child').getBoundingClientRect().top,
-  ])
-  const before = await layout()
+for (const [what, links] of [['a short way through', 7], ['a button to start with', 9]])
+  test('loading tracing moves nothing on a page with ' + what, async (t) => {
+    const chain = [...'abcdefghij'].slice(0, links + 1).join(' --> ')
+    const page = await open(t, await article(fence('flowchart TB', chain, '%%@relay 1')), { height: 600, mount: false })
+    const layout = () => page.evaluate(() => [
+      document.querySelector('.relay-map').getBoundingClientRect().height,
+      document.querySelector('.room:last-child').getBoundingClientRect().top,
+    ])
+    const before = await layout()
+    await mount(page)
+    await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
+    assert.deepEqual(await layout(), before)
+    assert.equal(await page.getByRole('button', { name: 'Follow a connection' }).count(), links < 8 ? 0 : 1)
+  })
+
+for (const [what, lines, first] of [
+  ['a part without links', ['note[Read me first]'], 'a'],
+  ['a linked group', ['subgraph team[Team]', 'x[Ann]', 'end', 'shop --> team'], 'shop'],
+])
+  test('the first part to follow has a connection, past ' + what, async (t) => {
+    const page = await open(t, await article(fence('flowchart LR', ...lines, 'a --> b --> c --> d --> e --> f --> g --> h --> i', '%%@relay 1')))
+    await page.getByRole('button', { name: 'Follow a connection' }).click()
+    assert.ok(await group(page, first).getByRole('list', { name: 'To' }).isVisible())
+  })
+
+test('in a pane that scrolls and zooms, the destination stays above the panel', async (t) => {
+  const page = await open(t, battle, { height: 700, mount: false })
+  await page.evaluate(() => {
+    const main = document.querySelector('main')
+    const pane = document.createElement('div')
+    pane.id = 'pane'
+    pane.style.cssText = 'height:560px;overflow:auto;margin-top:40px'
+    main.replaceWith(pane)
+    pane.append(main)
+    main.style.zoom = 0.8
+    for (const room of document.querySelectorAll('.room')) room.style.height = '0'
+  })
   await mount(page)
+  await ready(page)
+  await page.locator('[data-layout]:visible [data-node=dns]').click()
+  await group(page, 'Global traffic manager').getByRole('button', { name: 'Monitoring · Drain' }).click()
+  const part = await page.locator('[data-layout]:visible [data-node=telemetry] .face').boundingBox()
+  const pane = await page.locator('#pane').boundingBox()
+  const top = await group(page, 'Monitoring').evaluate((group) => group.parentElement.getBoundingClientRect().top)
+  assert.ok(await page.locator('#pane').evaluate((pane) => pane.scrollTop) > 0)
+  assert.ok(part.y >= pane.y && part.y + part.height <= Math.min(top, pane.y + pane.height), JSON.stringify({ part, pane, top }))
+})
+
+test('coming back from the diagram inside a part finds the selection', async (t) => {
+  const page = await open(t, await article(shop))
   await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
-  assert.deepEqual(await layout(), before)
-  assert.equal(await page.getByRole('button', { name: 'Follow a connection' }).count(), 0)
+  await page.locator('[data-layout]:visible [data-node=a]').click()
+  await group(page, 'Site').getByRole('button', { name: 'Orders' }).click()
+  await page.getByRole('button', { name: 'Explore Orders', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Back to Shop' }).click()
+  await group(page, 'Orders').waitFor()
+  assert.deepEqual(await group(page, 'Orders').locator('[aria-current]').allTextContents(), ['Site'])
+})
+
+test('the previous version of a diagram with a typo is whole', async (t) => {
+  const page = await open(t, '<main></main>', { mount: false })
+  await readerOn(page, shop)
+  await page.locator('[data-layout]:visible [data-node=a]').click()
+  await group(page, 'Site').waitFor()
+  await page.evaluate((source) => reader.update(source), shop.replace('c[Books]', 'c[Books'))
+  const parts = page.locator('.relay-stale [data-layout]:visible [data-node]')
+  assert.deepEqual(await parts.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).opacity)), ['1', '1', '1'])
 })
 
 for (const [column, height] of [[1088, 820], [328, 700]]) {

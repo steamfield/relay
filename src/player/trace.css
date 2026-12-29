@@ -11,10 +11,12 @@
     border: 1px solid var(--relay-divider);
     border-radius: 4px;
   }
+  /* Room for the button that starts it, which loads later and must not move the text below. */
+  .relay-map[data-follow]:not([data-tracing]) { margin-bottom: 60px }
   .relay-map:has(:focus-visible) + .relay-trace { position: static }
   .relay-map[data-tracing] [data-node] { cursor: pointer }
-  .relay-map [data-dim] { opacity: 0.24 }
-  .relay-map [data-selected] { outline: 2px solid var(--relay-action); outline-offset: 3px }
+  .relay-map[data-tracing] [data-dim] { opacity: 0.24 }
+  .relay-map[data-tracing] [data-selected] { outline: 2px solid var(--relay-action); outline-offset: 3px }
   .relay-map[data-tracing] [data-route][data-last] path { stroke: var(--relay-action); stroke-width: 3 }
   .relay-map[data-tracing] [data-terminal][data-last] { fill: var(--relay-action) }
 }

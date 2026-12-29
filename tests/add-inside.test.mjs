@@ -111,3 +111,9 @@ test('a refusal identifies the missing part or neighbor', () => {
   assert.equal(add(shop, 'nope', { type: 'state' }).diagnostics[0].message, 'There is no part nope in shop.')
   assert.match(add(shop, 'api', { type: 'sequence', neighbors: ['log'] }).diagnostics[0].message, /log/)
 })
+
+test('an error in the diagram is what the refusal says', () => {
+  const broken = fence('flowchart LR', 'a --> b', 'c -->', '%%@relay 1', '%%@view shop "Shop"')
+  const { diagnostics: [problem] } = add(broken, 'b', { type: 'state' })
+  assert.deepEqual([problem.code, problem.range.line], ['E_SYNTAX', 4])
+})

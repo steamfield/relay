@@ -1,12 +1,16 @@
 /**
- * Lights the part the reader points at, taps, or focuses the control of. A view change clears it,
- * and the pointer has to move again before anything in the new view lights.
+ * Lights the part the reader points at or focuses the control of. Once they select one, Relay's own
+ * marks show the way instead. A view change clears it, and the pointer has to move again before
+ * anything in the new view lights.
  */
 import { find } from "../../dom/find";
 import { clearLinks, lightLinks, readLinkEnds } from "./links";
 
 /** Relay lays this button over each part that opens. */
 const CONTROL = ".relay-enter";
+
+/** A map with a part selected, whose connections Relay follows. */
+const SELECTED = ".relay-map[data-trace]";
 
 /** Relay's moving copy of both views, there only while one opens or closes. */
 const CAMERA = ".relay-camera";
@@ -42,7 +46,7 @@ export function followPointing(host: HTMLElement): void {
   let shown: Element | undefined;
 
   function show() {
-    const part = pointed ?? focused;
+    const part = host.querySelector(SELECTED) ? undefined : (pointed ?? focused);
     if (part === shown) return;
     shown = part;
     const figure = part?.closest("figure");
@@ -79,8 +83,10 @@ export function followPointing(host: HTMLElement): void {
   document.addEventListener(
     "click",
     ({ target }) => {
-      if (target instanceof Element && target.closest(CONTROL)) clear();
-      else point(target instanceof Node && host.contains(target) ? partAt(target) : undefined);
+      const inside = target instanceof Element && host.contains(target);
+      // Relay selects a part of a map it follows. A diagram with steps has only this light.
+      if (!inside || target.closest(`${CONTROL}, .relay-map[data-tracing]`)) clear();
+      else point(partAt(target));
     },
     { capture: true },
   );

@@ -290,6 +290,8 @@ Test cases:
 - 2026-12-29: Lane 2a's review found 4 problems to fix (a stray box when a moved group had a link to it, a group's direction lost, a comment in a rewritten chain deleted, no test for the check before returning) and lane 2b's found 2 (ER tables and `@{…}` parts). All fixed before landing, with the follow-ups they listed.
 - 2026-12-29: The selected part's connections sit in a panel at the bottom of the window. The first version capped the map's height instead, which put a scrolling box inside a scrolling page.
 - 2026-12-29: Extracting parts and adding a diagram inside one name an unnamed parent by the same rule, `rootName` in `src/author/edits.ts`.
+- Phase 2 review, 6 findings, all applied: the page scrolls whatever pane holds the map and allows for its zoom; the first part to follow has a link; the picture kept during a typo is at full strength; `viewFor` gives all three edits the diagram's own error before a missing part; the selection survives a visit to another view and an edit in VS Code's preview; a new name is trimmed.
+- The gate showed that the button for following connections pushed the text below it down by 60 px when its code arrived. The page now keeps that room from the start (`data-follow`, on flowcharts with 8 links or more). The landing page's own highlight leaves clicks and taps to Relay.
 
 ## Follow-ups
 

@@ -5,7 +5,7 @@ import { neighborsOf, partsWithin } from '../groups.js'
 import { shareParts } from '../parts.js'
 import { join, spelledPath } from '../paths.js'
 import { parse, type ParsedView } from '../source/index.js'
-import { applyEdits, errorsIn, errorsInRun, freeName, rootName, type Edit, type Edited } from './edits.js'
+import { applyEdits, errorsIn, freeName, rootName, viewFor, type Edit, type Edited } from './edits.js'
 import type { PartName } from './mentions.js'
 
 /** What kind of diagram to put inside a part. */
@@ -115,16 +115,15 @@ function writeView(
 export function addInside(document: Document, part: PartName, inside: Inside): Result<AddedView> {
   if (typeof part?.id !== 'string' || typeof part.view !== 'string')
     return failure('E_INPUT', 'Expected the name of a part.', 'Pass a run index, a view path and an ID.')
-  const run = document.roots[part.root]
-  const parent = run?.views.find(({ path }) => path === part.view)
-  const target = parent && [...parent.nodes, ...parent.groups].find(({ id }) => id === part.id)
-  if (!parent || !target)
+  const found = viewFor(document, part.root, part.view)
+  if (!found.ok) return found
+  const { run, view: parent } = found.value
+  const target = [...parent.nodes, ...parent.groups].find(({ id }) => id === part.id)
+  if (!target)
     return failure('E_REFERENCE', `There is no part ${part.id} in ${part.view}.`, 'Choose a part in the parent diagram.', {
-      range: parent?.fence ?? run?.views[0].fence,
+      range: parent.fence,
     })
   const range = target.range
-  const errors = errorsInRun(document, run)
-  if (errors.length) return { ok: false, diagnostics: errors }
   if (!['flowchart', 'sequence', 'state', 'er', 'class'].includes(inside?.type))
     return failure('E_INPUT', 'Unknown diagram type.', 'Use flowchart, sequence, state, er or class.', { range })
   if (target.inside)

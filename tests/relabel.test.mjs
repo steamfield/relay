@@ -106,3 +106,14 @@ test('naming a state keeps both lines of its description', () => {
   const [state] = compiled(markdown).roots[0].views[0].nodes
   assert.deepEqual([state.label, state.subtitle], ['New name', 'First Second'])
 })
+
+test('spaces around a new name are left out, and a tab in one is refused', () => {
+  const source = flow('a[Old] --> b[Bank]')
+  assert.equal(labels(value(relabel(source, 'a', ' New ')).markdown)[0].a, 'New')
+  assert.equal(relabel(source, 'a', 'New\tname').diagnostics[0].code, 'E_INPUT')
+})
+
+test('an error in the diagram is what the refusal says', () => {
+  const { diagnostics: [problem] } = relabel(flow('a --> b', 'c -->'), 'b', 'Bank')
+  assert.deepEqual([problem.code, problem.range.line], ['E_SYNTAX', 4])
+})

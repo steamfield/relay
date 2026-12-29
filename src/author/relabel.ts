@@ -3,7 +3,7 @@ import { failure, success, type Result } from '../contract.js'
 import { compileDocument, type Document, type Root } from '../markdown/index.js'
 import { original } from '../markdown/same.mjs'
 import type { ParsedView } from '../source/index.js'
-import { applyEdits, errorsIn, errorsInRun, type Edit, type Edited } from './edits.js'
+import { applyEdits, errorsIn, viewFor, type Edit, type Edited } from './edits.js'
 import { meaningOf, type Spelling } from './meaning.js'
 import { displayedName, labelEdit } from './relabel-text.js'
 import type { PartName } from './mentions.js'
@@ -76,23 +76,23 @@ function rewrite(document: Document, part: PartName, selected: Set<Item>, label:
 export function relabelPart(document: Document, part: PartName, label: string): Result<Edited> {
   if (typeof part?.id !== 'string' || typeof part.view !== 'string')
     return failure('E_INPUT', 'Expected the name of a part.', 'Pass a run index, a view path and an ID.')
-  const run = document.roots[part.root]
-  const view = run?.views.find(({ path }) => path === part.view)
-  const target = view && [...view.nodes, ...view.groups].find(({ id }) => id === part.id)
-  if (!view || !target)
+  const found = viewFor(document, part.root, part.view)
+  if (!found.ok) return found
+  const { run, view } = found.value
+  const target = [...view.nodes, ...view.groups].find(({ id }) => id === part.id)
+  if (!target)
     return failure('E_REFERENCE', `There is no part ${part.id} in ${part.view}.`, 'Choose a part or a named group.', {
-      range: view?.fence ?? run?.views[0].fence,
+      range: view.fence,
     })
   if (view.picture || view.plan || target.generated ||
       ('nodes' in target ? target.region : target.mark || target.attached || target.shape === 'note'))
     return failure('E_REFERENCE', `${part.id} in ${part.view} can’t take a name.`, 'Choose a part or a named group.', {
       range: target.range,
     })
-  const errors = errorsInRun(document, run)
-  if (errors.length) return { ok: false, diagnostics: errors }
-  if (typeof label !== 'string' || !label.trim() || !label.isWellFormed() || /[\r\0]/.test(label))
+  if (typeof label !== 'string' || !label.trim() || !label.isWellFormed() || /[^\P{Cc}\n]/u.test(label))
     return failure('E_INPUT', 'A part needs a name.', 'Write a name in plain text.', { range: target.range })
-  if (target.label === label || target.label === displayedName(document.markdown, view, target, label))
+  const name = label.trim()
+  if (target.label === name || target.label === displayedName(document.markdown, view, target, name))
     return success({ markdown: document.markdown, edits: [] })
-  return rewrite(document, part, copies(run, view, target), label)
+  return rewrite(document, part, copies(run, view, target), name)
 }

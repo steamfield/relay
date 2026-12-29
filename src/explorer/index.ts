@@ -13,7 +13,7 @@ import { navigation } from './navigation.js'
 
 type ExplorerOptions = Options & { path?: string }
 type Visit = { view: View; trigger?: string }
-type Position = { left: number; top: number; width: number; full: boolean }
+type Position = { left: number; top: number; width: number; full: boolean; trace?: string; hop?: string }
 /** Everything a rebuilt copy of the same hierarchy needs to continue this visit. */
 export type History = {
   path: string
@@ -195,6 +195,8 @@ function connect(
       top: map.scrollTop,
       width: map.clientWidth,
       full: isFull(view.figure, positions.get(view.path)?.full),
+      trace: map.dataset.trace,
+      hop: map.dataset.hop,
     })
   }
   function moveFocus(returnTo?: string | null) {
@@ -254,6 +256,9 @@ function connect(
     map = figure.querySelector<HTMLElement>('.relay-map')!
     const position = positions.get(path)
     if (position?.full) showFull(figure)
+    // Following connections loads after this, and takes up the part that was selected.
+    if (position?.trace) map.dataset.trace = position.trace
+    if (position?.hop) map.dataset.hop = position.hop
     buttons = targets(map, view, views, open)
     if (position?.width === map.clientWidth) map.scrollTo(position.left, position.top)
     return success(undefined)
