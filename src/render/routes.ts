@@ -1,6 +1,6 @@
 /** Draws the links, their messages and the current direction of each delivery. */
 import { linkBetween } from '../links.js'
-import type { Diagram, Edge, Point, Route, Transfer } from '../contract.js'
+import { direction, type Diagram, type Edge, type Point, type Route, type Transfer } from '../contract.js'
 import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
 import { gap, mark, marksFor, scaleOf } from './ends.js'
@@ -48,6 +48,22 @@ function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ord
 /** Where the mark at one end of a link goes. Null leaves out the dot where it starts. */
 type Seat = (part: string, at: Point, starts: boolean) => Point | null
 
+// A wrapped name cannot be recovered from its lines, and a part can have other words under it.
+function names(view: Diagram) {
+  const part = (id: string, label: string, parent?: string | null) =>
+    `<metadata data-part="${escape(id)}" data-name="${escape(label)}"` +
+    (parent ? ` data-in="${escape(parent)}"` : '') + '/>'
+  return view.nodes.map((n) => part(n.id, n.label, n.group)).join('') +
+    view.groups.map((g) => part(g.id, g.label, g.parent)).join('')
+}
+
+function connection(edge: Edge) {
+  const { from, to } = direction(edge)
+  return ` data-from="${escape(from)}" data-to="${escape(to)}"` +
+    (edge.label ? ` data-label="${escape(edge.label)}"` : '') +
+    (edge.ends?.from === 'arrow' && edge.ends.to === 'arrow' ? ' data-both=""' : '')
+}
+
 function wire(
   view: Diagram,
   edge: Edge,
@@ -58,6 +74,7 @@ function wire(
   p: Plates['ordinary'],
   link: Plates['look']['link'],
   seat: Seat,
+  traceable: boolean,
 ) {
   const resting = deferred(view, edge) ? p.laterLine : view.story ? p.line : p.stroke
   const color = t ? (t.tone ? p.attention : p.action)
@@ -69,7 +86,7 @@ function wire(
   const d = path(points, gap[from] * startScale, gap[to] * endScale, link.turn)
   const key = escape(edge.id)
   const line =
-    `<g data-route="${key}" fill="none">` +
+    `<g data-route="${key}"${traceable ? connection(edge) : ''} fill="none">` +
     `<path d="${d}" ${stroke(color)} stroke-width="${weight}" ${dash}/></g>`
   const first = points[0]
   const last = points.at(-1)!
@@ -92,7 +109,9 @@ function wire(
 export function routes(
   view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary'], look: Plates['look'],
   seat: Seat = (_, at) => at,
+  inline?: 'wide' | 'compact',
 ) {
+  const traceable = !!inline && !view.type && !view.story
   const edges = new Map(view.edges.map((e) => [e.id, e]))
   const holds = new Set<string>()
   for (const [resource, { owner }] of Object.entries(frame.facts)) {
@@ -111,13 +130,15 @@ export function routes(
       .map((t) => [t.key, t]),
   )
   const footnotes: { lines: string[]; color: Color }[] = []
-  let wires = '',
+  let wires = traceable && inline === 'wide' && geometry.length ? names(view) : '',
     labels = '',
     marks = ''
   for (const { key, points, label, messages } of geometry) {
     const edge = edges.get(key)!
     const t = latest.get(key)
-    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p, look.link, seat)
+    const { line, ends, color } = wire(
+      view, edge, points, t, holds.has(key), flying.has(key), p, look.link, seat, traceable,
+    )
     wires += line
     marks += ends
     const final = last.get(key)
@@ -127,7 +148,10 @@ export function routes(
         : undefined
     if (note?.y) labels += text(note.lines[0], note.x, note.y, color, 600, 12, 'text-anchor="middle"')
     else if (note) footnotes.push({ lines: note.lines, color })
-    if (label) labels += linkText(edge, label, p, view.type && t && color)
+    if (label) {
+      const words = linkText(edge, label, p, view.type && t && color)
+      labels += traceable ? `<g data-route-label="${escape(key)}">${words}</g>` : words
+    }
   }
   return { wires, labels, marks, footnotes }
 }

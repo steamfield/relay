@@ -82,6 +82,7 @@ for (const name of [
         /dist\/((render|payload)\/(sequence|state|structure|tables|rows|relation|gantt|plan)|table-words\.js$|plan-)/,
         `${name} carries another type of diagram through ${file}`,
       )
+      assert.doesNotMatch(file, /dist\/player\/trace\.js$/, `${name} loads tracing before a flowchart is mounted`)
       // A theme's print and the numbers of its choices come with the first figure that has a look.
       assert.doesNotMatch(
         file,
