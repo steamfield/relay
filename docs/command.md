@@ -106,7 +106,7 @@ Replace the two names with `.` for the current folder or `"docs/**/*.md"` for fi
 | 1 | There was an error, no recognized diagram in the selection, or a warning with `--strict`. In a batch, Relay reports unreadable files and continues checking the others. |
 | 2 | Relay couldn't run the check. A missing path or a pattern that matches nothing stops the whole run before any checks. An unreadable file named on its own also gives 2. |
 
-Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open` or `rename`. `rename` then prints the edited Markdown instead of saving it.
+Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open`, `rename`, `extract` or `add`. The last three then print the edited Markdown instead of saving it.
 
 For `check` and `sheet`, `--width 720` sets the column width in pixels. Use a whole number from 480 to 1088. The default is 1088. Add `--json` for one JSON object, `--help` (`-h`) for help or `--version` (`-v`) for the version.
 
@@ -163,6 +163,49 @@ Renamed shop.orders to purchases in 4 places.
 
 If two diagrams have the same path, add `--line 3` for the one whose fence starts on line 3. The first name is the path of the diagram, a dot and the part's ID. The ID changes in links, commands, view paths and connected diagrams. Labels and captions stay as you wrote them. If the new ID is taken, or one of those diagrams has an error, Relay says why and leaves the file alone.
 
+## Split a crowded diagram
+
+`extract` moves parts of a flowchart into a diagram of their own, inside one new part. Save this as `parcels.md`.
+
+````markdown
+```mermaid
+flowchart LR
+  shop[Shop] --> pack[Packing]
+  pack --> label[Labels]
+  label --> van[Van]
+  van -->|Delivered| shop
+
+  %%@relay 1
+  %%@view parcels "Parcels"
+```
+````
+
+```sh
+npx -y @steamfield/relay extract parcels.md parcels --parts pack,label --id depot --label Depot
+```
+
+```text
+Moved 2 parts into parcels.depot.
+shop → pack is now shop → depot.
+label → van is now depot → van.
+```
+
+The first name after the file is the diagram's path. `--parts` takes IDs of parts or groups, `--id` is the new part's ID and `--label` its name. Without `--label`, a group you move on its own gives its title, and anything else uses the ID. Relay lists each link that now crosses into the new diagram. If anything else would change, it says what is in the way and leaves the file alone. [Draw a large system](large-systems.md#split-a-drawing-that-is-already-crowded) says which parts to choose.
+
+## Put a diagram inside a part
+
+`add` writes a small diagram inside a part, for you to finish. `--type` is `flowchart`, `sequence`, `state`, `er` or `class`.
+
+```sh
+npx -y @steamfield/relay add parcels.md parcels.van --type sequence
+```
+
+```text
+Added parcels.van on line 23. Replace “What happens first?” on line 29.
+```
+
+A flowchart and a sequence start with the parts it's linked to. Name the ones you want with `--neighbors shop`, or leave them all out with `--neighbors none`.
+
 ## Share a link
 
 ```sh
@@ -170,6 +213,8 @@ npx -y @steamfield/relay link shop.md
 ```
 
 This prints a [Playground](https://relay.steamfield.io/playground/) address that holds the file's diagrams. `open` does the same and opens it in your browser. Nothing is uploaded, because the diagrams are in the part of the address after `#`, which a browser doesn't send. Anyone who has the link can read them, along with any comments inside the fences. Relay leaves out the surrounding prose and warns when it skips an ordinary diagram it can't draw. It needs at least one drawing and no errors in marked fences.
+
+To open the link on one view, add `--view shop.purchases`, or `--view "line 3"` for the diagram whose fence starts on line 3. Add `--step` and a step's ID to stop its story there.
 
 If you host your own Playground, set `RELAY_PLAYGROUND_URL` to its address.
 

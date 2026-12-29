@@ -92,6 +92,8 @@ The root entry has `compile` for the body of one fence and `prepare` for a view 
 
 The [player](https://github.com/steamfield/relay/blob/research-archive/evidence/017/README.md) samples the prepared scene and draws on measured SVG routes, so no parser or layout runs during playback. The host loads the figure and interactive CSS once, and mounts one player for a standalone figure or one [explorer](https://github.com/steamfield/relay/blob/research-archive/evidence/019/README.md) for a connected section. The explorer mounts only the visible player, moves the whole map around a visible target and saves a checkpoint for each view before it leaves. Going back restores focus, scroll and paused time. Destroy the owner before you replace its markup.
 
+`player/trace.ts` lets a reader follow the links of a flowchart without a story. It loads after the figure, reads the ends of each link from attributes on the published SVG, and keeps the selection on the map, so a rebuilt figure and a return from another view can pick it up. `figure.ts` marks a flowchart with 8 links or more with `data-follow`, which keeps room for the button before the code arrives.
+
 ### Reader
 
 The [reader](https://github.com/steamfield/relay/blob/research-archive/evidence/020/README.md) chooses Markdown blocks before it loads layout, and publishes them the way remark does. Its prose renderer escapes HTML an author wrote and shows an image's description in place of an external request. It returns HTML apart from the editable source. `reader/execution.ts` runs one render at a time, in a worker or on the page, and `reader/session.ts` keeps the reader's place when a new one arrives. [bootstrap.ts](src/reader/bootstrap.ts), for pages that are already published, has no parser or graph engine.
@@ -109,6 +111,8 @@ The [web app](apps/web/app.mjs) has one local worker for each session, and an up
 `commands/preview.ts` passes options to `core/preview.ts`. In `apps/cli/src/preview/`, `server.ts` serves the page and change stream, `access.ts` checks the host, origin and token, and `files.ts` watches files and checks revisions before saving. `protocol.ts` defines the messages. `scripts/web/local.mjs` builds `apps/web/preview/` into `dist/preview/`. The page's `app.mjs` uses `connection.mjs` for requests and `document.mjs` to decide when two edits need a choice.
 
 In `src/author/`, `commands.ts` describes the commands and `cursor.ts` finds the argument under the cursor. `complete.ts` and `explain.ts` supply suggestions and hover text to the extension's `language.mjs`. In the extension, `repairs.mjs` offers the quick fixes. `problems.mjs` checks open Markdown independently of `preview.mjs`, which follows the selected file even after its tab closes. The grammar and snippets live in `syntaxes/relay.json` and `snippets/relay.json`.
+
+Four functions in `src/author/` edit a document: `renamePart`, `relabelPart`, `addInside` and `extractParts`. Each returns the new Markdown and its edits, or a diagnostic. `edits.ts` holds what they share. In `extract/`, `plan.ts` decides what moves, crosses or stops the edit, `write.ts` writes it from the author's own text, and `verify.ts` compiles the result and accounts for every part and link. A mistake in the writing is then a refusal, never a wrong document. The command, the MCP tools and Playground's `parts.mjs` call these and hold no rules of their own.
 
 Pictures come from the Chrome or Edge already on the computer, driven over a pipe so that no port is open. The MCP server in `apps/cli/src/mcp/` is plain promises over functions it's given, without Effect, so a hosted server can reuse it.
 
@@ -185,7 +189,7 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/markdown` | Check for orphaned Relay commands before selection, resolve adjacent views, translate errors, assign figure prefixes and insert generated output. | Block and view resolution accept plain records. Document assembly calls the core preparation entry. No dependency on a host app. |
 | `src/publish` | Prepare every view of a document, render its figures, index connected views and collect findings. Holds the remark plugin. | Consumes resolved documents. No DOM. |
 | `src/link` | Take a document's diagrams, and pack them into a link or read one, up to 2 MiB. | Consumes resolved documents. Standard web APIs only, so it runs in browsers, Node and Workers. |
-| `src/author` | Sum up what was drawn for an author, lay every view out on one page, draw one view, and find and rename a part. | Text in, data or text out. No files, processes or DOM. |
+| `src/author` | Sum up what was drawn for an author, lay every view out on one page, draw one view, and find, rename, add inside and move parts. | Text in, data or text out. No files, processes or DOM. |
 | `src/reader` | Parse the whole document, retain positions, render safe prose and isolate figure failures. | Shares fence selection with `src/markdown`. No editor dependency. |
 | `apps/web` | Read and Playground views, file handling, local editing, copy and export. | Uses the reader, compiler and player. No upload service. |
 | `apps/landing` | The marketing page. Every diagram on it is published by the library at build time. | Uses the public entries through `file:../..`. Its own lockfile and tools. |

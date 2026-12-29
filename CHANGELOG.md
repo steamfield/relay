@@ -13,6 +13,12 @@
 - Relay also draws and plays the diagrams in VS Code's own Markdown preview. Types it doesn't draw stay with VS Code. Turn it off with `relay.markdownPreview.enabled`.
 - Flowchart part names and sequence messages can have 300 characters. Relay keeps the words inside formatting tags and shows placeholders like `<JWT>`.
 - Relay now draws pies, XY charts, mindmaps, timelines and Git graphs itself. Published pages need no Mermaid download. ER diagrams highlight key fields.
+- Split a crowded flowchart with `relay extract`: it moves parts into a diagram of their own, keeps every link and lists the ones that now cross. `relay add` puts a small diagram inside a part. The MCP server has both as `extract_parts` and `add_diagram_inside`, and the author entry as `extractParts`, `addInside` and `relabelPart`.
+- **Edit parts** in Playground and `relay preview` renames a part, puts a diagram inside it and moves parts out, without the syntax.
+- Follow connections in a flowchart that has no story: select a part and the rest fades, with its links listed by name.
+- A flowchart with links in a circle starts at the part that sets things off, or the one you named first.
+- A link to Playground can open on a view and a step, with `--view` and `--step`. `relay link`, `relay check` and the MCP tools list every diagram they leave out, with its line and the reason.
+- Following a task from a plan now makes the diagram it leads to the one that Playground edits and exports.
 - In Playground, hide the source, zoom and pan, switch between desktop and phone layouts and download either size or both.
 
 ## 0.1.0

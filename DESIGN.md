@@ -427,9 +427,15 @@ Pause freezes every moving mark. Show progress in words such as “Step 3 of 6�
 
 Use native buttons with text labels, logical Tab order and Enter or Space activation. Keep one primary button as its label changes from Play to Pause, Continue or Replay. Update its accessible name in place. Preserve keyboard focus through completion without pulling focus back from a reader exploring the diagram. If reduced motion removes the focused button, move focus to the current step control. Mark the selected entry with `aria-current="step"`. Announce user-selected steps politely once. Automatic playback must never stream changing captions into a screen reader. In forced colors, preserve paths, state shapes and outlines with system colors.
 
+### Following connections
+
+A drawing with thirty links can't show all of them clearly at once, so a still flowchart lets a reader take one part at a time. Selecting a part keeps it, its links and the parts at their other ends at full strength, and fades the rest to 0.24, the same as in a step. The link the reader came along is in the action color. Below the drawing, From and To list each connected part with the words on its link.
+
+The list sticks to the bottom of the window with a full border, over the paper color. It takes at most 40% of the height, so the selected part stays in sight above it. The drawing never moves to make room. From 8 links, “Follow a connection” waits under the drawing for readers who wouldn't think to click, and the page keeps its room from the start. A part that opens keeps its button. A story has its own way through, so it doesn't offer this.
+
 ## Reader, Playground and editor contexts
 
-The drawing and its playback controls stay consistent across [hosts](Apps.md). In an article align the figure with the text column. Keep file and export actions outside the reading flow. In Playground put source controls with the editor and export actions beside the preview. Keep Copy Markdown and Download SVG directly discoverable. State the selected export step in words. In VS Code respect native editor shortcuts and focus styling. Do not duplicate global editor toolbars in the drawing.
+The drawing and its playback controls stay consistent across [hosts](Apps.md). In an article align the figure with the text column. Keep file and export actions outside the reading flow. In Playground put source controls with the editor and export actions beside the preview. Keep Copy Markdown and Download SVG directly discoverable. **Edit parts** opens a row of fields between the preview's bar and the drawing, in Playground's own controls, and names parts as the drawing does. State the selected export step in words. In VS Code respect native editor shortcuts and focus styling. Do not duplicate global editor toolbars in the drawing.
 
 While Relay's code arrives, a mark stands where the first drawing will be: Relay's own part passes its pink plate along a link to a second part. The published page holds it, so it shows before any script. It appears after 150 ms, stays put when the editor arrives beside it, and fades out in 150 ms once there is a drawing or an error. With reduced motion it stands still. Later drawings replace the one on screen without it.
 

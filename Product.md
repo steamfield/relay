@@ -58,6 +58,8 @@ The poster shows the API waiting and the store working. “Play from start” be
 | P10 | Open **Relay: Open Side Preview** from the editor or Explorer in VS Code or Cursor. Keep following the file after its tab closes. | Show unsaved edits and export SVG. Problems, quick fixes, highlighting, snippets, completion and hover work without the preview. |
 | P11 | Open a component or named group as its own system diagram in the same Markdown document. Any type Relay draws opens inside any other. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
 | P12 | Pick a [theme](docs/themes.md) and set a team's [colors](docs/colors.md) once for a site, an app or the editor. | Five themes, or one changed into the team's own. No theme moves anything or changes what a drawing says. Ten color roles, for light and dark. Every drawing follows, playing or still, with connected views and exports included. A pair that is hard to read gives a warning and never blocks a build. |
+| P13 | Follow a crowded still flowchart one connection at a time. | Select a part by pointer, touch or keyboard. Its links stay at full strength, the rest fades, and From and To list each connected part with the words on its link. Moving on keeps the way back marked. Print shows everything. |
+| P14 | Split a crowded drawing without losing a link, and put a diagram inside a part. | An agent uses the command or MCP, and a person **Edit parts** in Playground or `relay preview`. All call the same functions. An edit reports the links that cross and the ones that became one, or refuses with the line in its way. |
 
 ## Reading and authoring
 

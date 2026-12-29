@@ -23,10 +23,13 @@ A chart, mindmap, timeline or Git graph has no steps. It can go inside a part, a
 1. Write the fences in the Markdown file. Add \`%%@relay 1\` only for steps, names and other \`%%@\` lines.
 2. Run \`npx -y @steamfield/relay check <file>\`. Fix every error and warning in the diagrams you wrote or changed, then run it again.
 3. Run \`npx -y @steamfield/relay sheet <file> --out <temporary folder> --png\` and look at the pictures of the views you changed. Fix what's hard to read.
-4. Say what you drew. Offer a link, and make one with \`npx -y @steamfield/relay link <file>\` only if the person says yes. Anyone with the link can read the diagrams and any \`%%\` comments inside them.
+4. Say what you drew. Offer a link, and make one with \`npx -y @steamfield/relay link <file>\` only if the person says yes. Add \`--view <path>\` and \`--step <id>\` to open it where you mean, and say what it reports it left out. Anyone with the link can read the diagrams and any \`%%\` comments inside them.
 
 - Use names that someone outside the team would know.
 - To fix a warning, shorten names or move parts inside another part. Don't change the direction or drop parts that were asked for.
+- When a flowchart has more than about ten parts, split it with \`npx -y @steamfield/relay extract <file> <view> --parts a,b,c --id <new-id> --label "<name>"\`. Choose parts that do one job together. It keeps every link and lists the ones that now cross.
+- To explain what one part does, run \`npx -y @steamfield/relay add <file> <path.to.part> --type sequence\` and replace its words. The types are flowchart, sequence, state, er and class.
+- Write links in reading order: who sets things off, the main path, then failures and replies. Label a link when its reason isn't obvious.
 - To change a part's ID, use \`npx -y @steamfield/relay rename\`. Don't edit it by hand.
 - If pictures fail because a sandbox blocks the browser, ask to run that command outside it, or say that you haven't seen the drawing.
 `;

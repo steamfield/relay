@@ -10,6 +10,10 @@ export const loop = `# Draw a diagram with Relay
    what's hard to read, and any name that someone outside the team wouldn't know.
 
 To save space, shorten names or move parts inside another part. Don't drop parts that were asked for.
+When a flowchart has more than about ten parts, move the ones that do one job together into a diagram of their own:
+\`npx -y @steamfield/relay extract <file> <view> --parts a,b,c --id <new-id> --label "<name>"\`. It keeps every link and
+says which ones now cross. To explain one part, run \`npx -y @steamfield/relay add <file> <path.to.part> --type sequence\`.
+Start with the part that sets things off, follow the main path, then write failures and replies.
 To change a part's ID, run \`npx -y @steamfield/relay rename <file> <path.to.part> <new-id>\`.
 
 The guide to writing one follows.`;

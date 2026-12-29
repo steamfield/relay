@@ -90,6 +90,26 @@ erDiagram
 
 Readers see “2 classes” on Order API, “3 states” on Order writer and “2 tables” on Order store. A part with a flowchart in it says “3 inside”, and one with a sequence “2 messages”.
 
+## Split a drawing that is already crowded
+
+When a drawing has grown too big, move some of its parts into a diagram of their own. Choose parts that do one job together and have few links to the rest. `npx -y @steamfield/relay extract shop.md shop --parts packing,labels,mail --id delivery --label Delivery` moves three of them into a new part called Delivery.
+
+Delivery takes their place, and the next fence holds the three parts with the links between them. A link between a moved part and one that stayed is in both drawings. In the first it ends on Delivery, and inside it ends on the same part as before. The command lists every such link, so you can check that the first drawing still says something true. Two or more identical links without a label become one. To move a whole group, give its ID, and the new part takes the group's title.
+
+Every other line of the file stays as you wrote it. If a step, a style, a plan or another diagram names one of the parts, Relay says on which line and changes nothing. It splits only flowcharts.
+
+To explain one part instead, `npx -y @steamfield/relay add shop.md shop.orders --type sequence` puts a diagram inside it, with its neighbors already there and a few words to replace.
+
+[Playground](https://relay.steamfield.io/playground/) and `npx -y @steamfield/relay preview` do both under **Edit parts**, where you can also change a part's name.
+
+## Write links in the order people read
+
+Relay reads your links from top to bottom to decide what goes first. Start with whoever sets things off, such as Customer, and follow the main path to its end. Then write the side routes, the failures and the replies. When links go round in a circle and nothing leads into it, the part you name first is drawn first.
+
+Put words on a link when its reason isn't obvious. “On failure” tells a reader more than another bare arrow. `==>` marks the main route.
+
+In a flowchart without a story, a reader can select a part to follow its links. The rest of the drawing fades, and lists called From and To name each connected part with the words on its link. That makes a drawing with thirty links readable, but only if the links have names.
+
 ## Put a chart inside a part
 
 When the reader's next question is about amounts, ideas or history, put a pie chart, an XY chart, a mindmap, a timeline or a Git graph inside the part. The [author guide](author-guide.md#charts-mindmaps-timelines-and-git-graphs) says when each is the right one. Here Support opens to the reasons people write:
