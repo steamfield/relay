@@ -38,6 +38,7 @@ export const markup = `
 <section class="pg-view" aria-label="Diagram preview">
   <div class="pg-bar">
     <button data-pg="expand" aria-pressed="false">${sidebar}<span data-pg="expandLabel">Hide source</span></button>
+    <button data-pg="parts" aria-expanded="false" disabled>Edit parts</button>
     <button data-pg="edit">${edit}Edit this view</button>
     <button data-pg="explain" aria-label="Copy explanation" title="Copy explanation">${icon('M5 4 h10 v12 H5 z M8 2 h4 v4 H8 z M8 9 h4 M8 12 h4')}</button>
     <span class="pg-split">
@@ -52,6 +53,7 @@ export const markup = `
     </div>
   </div>
   <div class="pg-export"><span data-pg="still"></span><select data-pg="jump" aria-label="Preview contents" hidden></select><button data-pg="single" hidden>Copy this view</button></div>
+  <section class="pg-parts" data-pg="tools" aria-label="Edit parts" hidden></section>
   <div class="pg-canvas" data-pg="canvas"><div class="pg-article" data-pg="article"></div></div>
   <div class="pg-size">
     <div data-pg="sizes" role="group" aria-label="Preview size">

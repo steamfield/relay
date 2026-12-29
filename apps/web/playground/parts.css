@@ -1,0 +1,52 @@
+/* Keep the drawing in reach even with a long list of parts. */
+.pg-view > .pg-bar { flex-wrap:wrap; height:auto; min-height:58px; padding-block:6px }
+.pg .pg-edit.pg-writing { display:flex; position:fixed; inset:0 }
+.pg-parts {
+  margin:4px 16px 10px;
+  padding:12px;
+  background:var(--surface);
+  border-radius:8px;
+  font-size:13px;
+  max-height:48%;
+  overflow:auto;
+  container-type:inline-size;
+}
+.pg-parts fieldset { border:none; padding:0; margin:0; min-width:0 }
+.pg-tools { display:grid; grid-template-columns:minmax(0,1fr) 1.5fr 1.4fr; gap:10px }
+.pg-parts form { display:flex; align-items:end; gap:6px; min-width:0 }
+.pg-parts label { display:grid; gap:4px; flex:1; min-width:0; color:var(--relay-muted); font-weight:500 }
+.pg-parts :is(select,input:not([type=checkbox])),.pg .pg-parts button {
+  min-width:0;
+  height:34px;
+  padding:0 8px;
+  border:1px solid var(--edge);
+  border-radius:6px;
+  background:var(--relay-paper);
+  color:var(--relay-ink);
+  font:inherit;
+}
+.pg-parts :is(select,input:not([type=checkbox])) { width:100% }
+.pg .pg-parts button,.pg-parts summary { color:var(--relay-action); font-weight:550; cursor:pointer }
+.pg-parts summary { padding-top:10px; width:fit-content }
+.pg-choices { display:flex; flex-wrap:wrap; gap:0 16px; margin:6px 0 }
+.pg-choices label { display:flex; align-items:center; flex:none; color:inherit; min-height:32px; max-width:100%; overflow-wrap:anywhere; cursor:pointer }
+.pg-choices input { accent-color:var(--relay-action); margin:0 2px 0 0 }
+.pg-parts details form { max-width:360px }
+.pg-parts [role=status]:not(:empty) { margin-top:8px; color:var(--relay-failed); overflow-wrap:anywhere }
+.pg-parts :is(input,select,summary):focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
+@container (max-width: 570px) {
+  .pg-tools { grid-template-columns:1fr 1fr; align-items:end }
+  .pg-tools > label { grid-column:1/-1 }
+}
+@container (max-width: 425px) {
+  .pg-tools { grid-template-columns:1fr }
+  .pg-parts form label,.pg-tools > label { grid-template-columns:108px minmax(0,1fr); align-items:center }
+  .pg-parts :is(select,input:not([type=checkbox])),.pg .pg-parts button { height:40px }
+  .pg-parts :is(select,input:not([type=checkbox])) { font-size:16px }
+  .pg-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px }
+  .pg-choices label { min-height:36px }
+  .pg .pg-parts button { min-width:68px }
+}
+@container (max-width: 300px) {
+  .pg-parts form label,.pg-tools > label { grid-template-columns:1fr }
+}
