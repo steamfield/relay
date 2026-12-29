@@ -1,9 +1,11 @@
+/** Source editing, preview selection and exports in Playground. */
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import { webServer } from '../scripts/web/server.mjs'
 import { examples } from '../scripts/demo/examples.mjs'
+import { decodeLink, destinationOf } from '@steamfield/relay/link'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { renderSvg } from '@steamfield/relay/render'
@@ -565,4 +567,51 @@ test('the export and explanation spell a quoted view name as written', async (t)
   await put('flowchart LR\na --> b\n%%@relay 1\n%%@view "shop.v2" "Shop"')
   assert.match(await get('still').innerText(), /^"shop\.v2" · /)
   assert.match(await copied('explain'), /^"shop\.v2"\n/)
+})
+
+test('a view inside a part shares its parent’s fence when a link counts diagrams', async (t) => {
+  const { page, put, get, copied } = await app(t)
+  await put([
+    '```mermaid', 'architecture-beta', '  service db(database)[Database]', '```',
+    '```mermaid', 'flowchart LR', '  cart --> pay', '  mermaid pay["Payments"] {',
+    '    flowchart LR', '    a --> b', '  }', '  %%@relay 1', '  %%@view shop "Shop"', '```',
+  ].join('\n'))
+  await page.getByRole('button', { name: 'Explore Payments' }).click()
+  const address = await copied('link')
+  assert.deepEqual(destinationOf(new URL(address).hash), { fence: 1, view: 'shop.pay' })
+  assert.equal(await get('notice').innerText(),
+    'Link copied. It opens on Payments. It holds 1 of 2 diagrams. Left out: architecture-beta on line 1.')
+})
+
+test('Download Markdown saves an unfinished bare graph without adding a fence', async (t) => {
+  const { page, get, put } = await app(t)
+  const unfinished = 'flowchart LR\na --> b[(c)\n%%@relay 1'
+  await put(unfinished, 'error')
+  assert.ok(await get('save').isEnabled())
+  const [file] = await Promise.all([page.waitForEvent('download'), get('save').click()])
+  assert.equal(await readFile(await file.path(), 'utf8'), unfinished)
+  await put('', 'error')
+  assert.ok(await get('save').isDisabled())
+})
+
+test('a plan task takes both Copy link and Download SVG to the diagram it changes', async (t) => {
+  const { page, get, put, copied } = await app(t)
+  await put(await readFile(new URL('fixtures/complex-systems/rollout.md', import.meta.url), 'utf8'))
+  await get('article').locator('figure[data-type=gantt] a[data-task=keys]:visible').first().click()
+  const address = await copied('link')
+  assert.deepEqual(destinationOf(new URL(address).hash), { fence: 3, view: 'commerce.db' })
+  const [file] = await Promise.all([page.waitForEvent('download'), get('svg').click()])
+  assert.match(file.suggestedFilename(), /^commerce\.db-poster-/)
+})
+
+test('the notice counts an undrawn fence that the link still holds', async (t) => {
+  const { get, put, copied } = await app(t)
+  const kept = '```mermaid\nflowchart LR\na[<img src=x>] --> b\n```\n'
+  const shown = '```mermaid\nflowchart LR\na --> b\n```\n'
+  await put(kept + shown + '```mermaid\nC4Context\n```\n')
+  const hash = new URL(await copied('link')).hash
+  assert.equal((await decodeLink(hash)).value, kept + '\n' + shown)
+  assert.equal(destinationOf(hash).fence, 2)
+  assert.equal(await get('notice').innerText(),
+    'Link copied. It holds 2 of 3 diagrams. Left out: C4Context on line 9.')
 })

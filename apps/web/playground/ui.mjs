@@ -1,3 +1,4 @@
+/** Playground controls, editor highlighting and clipboard feedback. */
 const icon = (path) => `<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor"
  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const copy = icon('M7 7 h10 v10 H7 z M3 13 V3 H13')
@@ -6,6 +7,7 @@ const edit = icon('M3 17 l4-1 10-10 -3-3 L4 13 z M12 5 l3 3')
 const sidebar = icon('M3 4 h14 v12 H3 z M8 4 v12')
 const chevron = icon('M6 8 l4 4 4-4')
 
+/** The editor and preview panels. */
 export const markup = `
 <div class="pg-switch" role="group" aria-label="Editor panels">
   <button data-pg="sourceTab" aria-pressed="true">Source</button>
@@ -70,6 +72,7 @@ export const markup = `
   <textarea aria-label="Text to copy" readonly data-pg="manual"></textarea><form method="dialog"><button>Close</button></form>
 </dialog>`
 
+/** Makes a button for an editor action. */
 export function button(text, callback) {
   const el = document.createElement('button')
   el.textContent = text
@@ -77,7 +80,7 @@ export function button(text, callback) {
   return el
 }
 
-// The textarea remains the editable and accessible source. Decorations never parse author HTML.
+/** Highlights the text behind the editable textarea without parsing author HTML. */
 export function highlight({ numbers, input, colors }) {
   const text = input.value
   const count = (text.match(/\n/g)?.length ?? 0) + 1
@@ -104,6 +107,20 @@ export function highlight({ numbers, input, colors }) {
   colors.append(fragment)
 }
 
+/** Describes the opening position and any Mermaid fences left out of a copied link. */
+export function linkNotice(title, step, total, omitted) {
+  let message = 'Link copied.'
+  const name = step && step[0].toUpperCase() + step.slice(1).replaceAll('_', ' ')
+  if (title || name)
+    message += ' It opens' + (title ? ' on ' + title : '') + (name ? ' at “' + name + '”' : '') + '.'
+  if (omitted.length) {
+    const left = omitted.map(({ type, line }) => (type || 'Diagram') + ' on line ' + line)
+    message += ` It holds ${total - omitted.length} of ${total} diagrams. Left out: ${left.join(', ')}.`
+  } else if (!title && !name) message += ' It holds the diagrams, not the text around them.'
+  return message
+}
+
+/** Copies text or offers it for manual copying when the browser denies access. */
 export async function copyText(ui, text, announce, message = 'Copied to clipboard') {
   try {
     await navigator.clipboard.writeText(text)
