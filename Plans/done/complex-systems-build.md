@@ -1,5 +1,7 @@
 # Plan: Complex systems that are easy to draw and easy to read
 
+Done on 29 December 2026.
+
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.4.0/shared/scripts/plan_graph.py
 Started: 2026-12-29. Timebox: none. Landing branch: deliver/complex-systems.
@@ -10,7 +12,7 @@ Lane agents: Codex `gpt-6.3-astra` through T3's `delegate_task` with a worktree 
 
 ## Spec
 
-Source: [the feedback](complex-systems.md) and [its QA report](complex-systems-qa.md). A person designs a system with an agent, the agent writes the Relay document, and the person has to understand it by looking. So each change has to help an agent say something complex clearly, or help a person see it. People adjust what the agent made with a few direct tools, and those call the same edits the agent calls. OpenStudio works this way: every change goes through one set of operations, whoever makes it.
+Source: [the feedback](../complex-systems.md) and [its QA report](../complex-systems-qa.md). A person designs a system with an agent, the agent writes the Relay document, and the person has to understand it by looking. So each change has to help an agent say something complex clearly, or help a person see it. People adjust what the agent made with a few direct tools, and those call the same edits the agent calls. OpenStudio works this way: every change goes through one set of operations, whoever makes it.
 
 ### Verdict on the feedback
 
