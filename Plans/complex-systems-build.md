@@ -184,9 +184,9 @@ Following connections: a click, tap or Enter on a part of a still flowchart keep
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/extract/ | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2a | extract tests pass |
-| b | M | src/author/add-inside.ts, src/author/relabel.ts | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2b | its tests pass |
-| c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, scripts/bundles.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2c | its tests and bundle limits pass |
+| a | M | src/author/extract/, tests/extract.test.mjs | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2a | extract tests pass |
+| b | M | src/author/add-inside.ts, src/author/relabel.ts, src/author/relabel-text.ts, tests/add-inside.test.mjs, tests/relabel.test.mjs | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-2b | its tests pass |
+| c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, src/render/drawing.ts, src/reader/place.ts, scripts/bundles.mjs, tests/trace-controls.test.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2c | its tests and bundle limits pass |
 
 Test cases:
 - extract: `dense.md`, Shipping, Retry queue and Dead letters into Dispatch: the overview has Dispatch in Background work with the four crossing links in their directions and labels, the inside has the retry loop, every untouched line is byte for byte the same, and both compile without a new finding. A whole group. A chain with `&` that mixes moved and unmoved parts. Parts from two groups. A labeled parallel link stays, two identical unlabeled ones merge and are reported, solid and dotted stay two. `%%@kind` moves. CRLF, quoted IDs, labels with quotes and brackets. An unnamed parent among other fences. Another diagram right after the parent stays its own.
@@ -238,12 +238,44 @@ Test cases:
 Demo: an agent calls `extract_parts` over MCP and hands over a link. In `relay preview`, the person renames a part, adds a diagram inside another and moves two parts out, undoes one of them and saves.
 Depends on: phase 2
 
-The command gains `relay extract <file> <view> --parts a,b --id x --label "X"` and `relay add <file> <part> --type sequence`. MCP gains `extract_parts` and `add_diagram_inside`. Playground and `relay preview` gain a panel for the selected part: its name, Add a diagram inside, and Move into its own diagram, which lists the view's parts to tick. A click in the drawing or a choice in the panel selects a part, so a keyboard is enough. Each tool is one undo step: it replaces the changed span with `document.execCommand('insertText')`, which browsers record, where `setRangeText` and `value` aren't. The panel is hidden while one view is being edited alone, because its edits reach outside that text. The guides for agents (`docs/large-systems.md`, `docs/author-guide.md`, `loop.ts`, `skill.ts`) teach when to split, how to order a drawing for a reader, and which tool does it; I write those, with `Product.md`, `Apps.md`, `DESIGN.md`, `Architecture.md`, `docs/command.md`, `docs/agents.md` and `CHANGELOG.md`.
+One set of edits, three ways in: the command, MCP and a panel in Playground and `relay preview`. The guides for agents (`docs/large-systems.md`, `docs/author-guide.md`, `loop.ts`, `skill.ts`) teach when to split, how to order a drawing for a reader, and which tool does it. I write those, with `Product.md`, `Apps.md`, `DESIGN.md`, `Architecture.md`, `docs/command.md`, `docs/agents.md` and `CHANGELOG.md`.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/mcp/, apps/cli/src/cli.ts, apps/cli/src/errors.ts | contracts, apps/cli/src/core/rename.ts | apps/cli/tests/edits.test.ts | gpt-6.3-astra | pending | | its tests, lint and typecheck pass |
+| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/mcp/, apps/cli/src/cli.ts, apps/cli/src/errors.ts, apps/cli/src/usage.ts | contracts, apps/cli/src/core/rename.ts | apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | gpt-6.3-astra | pending | | its tests, lint and typecheck pass |
 | b | M | apps/web/playground/, apps/web/preview/ | contracts, apps/web/playground/source.mjs | tests/playground-edits.test.mjs | gpt-6.3-astra | pending | | its tests pass |
+
+Test cases:
+- extract command: writes the file and says what moved, which links cross and what merged; `--json`; `-` prints the document on stdout and the report on stderr; a refusal exits 1 with the line and leaves the file; an unknown view or part; two diagrams of one name need `--line`; `--label` left out takes a group's title.
+- add command: writes the file and names the new view, its line and the words to replace; `--neighbors a,b` and `--neighbors none`; an unknown type is a usage error; a part with a diagram is refused.
+- MCP: `extract_parts` and `add_diagram_inside` return the document first and a report second, with nothing written anywhere; a refusal is `isError` with the message and the repair; both are read-only tools.
+- panel: rename, add inside and move out change the source and the drawing; each is one undo step; keyboard only, start to finish; a click on a part chooses it; a refusal is said in the panel and leaves the source; hidden while one view is edited and disabled while the source has an error; a bare graph; CRLF; a hidden source and a phone; `relay preview` saves the result.
+
+#### Lane a brief, phase 3
+
+- Goal: an agent splits a system with one command or one tool call, and learns exactly what changed.
+- Interface: `relay extract <file> <view> --parts a,b --id x [--label "X"] [--line n] [--json]` and `relay add <file> <path.to.part> --type <type> [--neighbors a,b|none] [--line n] [--json]`. MCP tools `extract_parts { markdown, view, parts: string[], id, label?, line? }` and `add_diagram_inside { markdown, part, type, neighbors?: string[], line? }`. They call `extractParts` and `addInside` from `@steamfield/relay/author`.
+- Behavior: both read, choose, edit, write and report as `rename` does: `source.replace` for a file, the document on stdout with the report on stderr for `-`. `extract` says "Moved 3 parts into commerce.dispatch.", then one line for each crossing link, "ship → api “Fulfilled” is now dispatch → api.", then one for each merge, "2 links from a to x became one.". `add` says "Added shop.api on line 12. Replace “New part” on line 14.". Lines are the edited document's. JSON is `{ file, view, crossing, merged, edits }` and `{ file, view, line, select: { line, column, text }, edits }`, with `markdown` too for `-`. An MCP answer has two text blocks, the document and then the same report. A missing or shared view name is answered as `chooseView` and `choosePart` do. Tool descriptions say when to use them: `extract_parts` when one drawing holds more than a reader can follow, `add_diagram_inside` to explain what one part does.
+- Entry points: `cli.ts`, `usage.ts`, help, `server.ts`, `errors.ts` (one `EditRefused`, exit 1, for both commands).
+- Invalid inputs: an empty `--parts`, a view given as `line N`, a part path without a dot, a file that changed since it was read (`source.replace` has this), an unknown type.
+- Mutations: the merged links left out of the report; the file written after a refusal; the report on stdout for `-`; lines of the old document in `add`'s report.
+- Decisions already made: MCP never writes. No command for a part's shown name: an agent edits that text itself. Parts are split at commas, since a flowchart's ID can't hold one.
+- Out of scope: the guides and docs, `rename`, choosing parts for the author.
+- Done when: `rr cli-unit` passes, with lint and typecheck.
+- Review: `lane`, new commands and tools.
+
+#### Lane b brief, phase 3
+
+- Goal: a person who designs with an agent makes the small changes in the drawing's own terms, without learning the syntax.
+- Interface: a new `apps/web/playground/parts.mjs` with the panel and `parts-edit.mjs` with the plain functions, mounted from `index.mjs`. They load `@steamfield/relay/author` when the panel first opens, and call `relabelPart`, `addInside` and `extractParts` on `draft.article.document`.
+- Behavior: a button "Edit parts" in the preview's bar opens a panel between that bar and the drawing. It has a list "Part" with the parts and named groups of the view in sight, by name; a field "Name" with "Rename"; "Add a diagram inside" with a list of the five types and "Add"; and, for a flowchart, "Move into its own diagram", which shows the view's parts and groups to tick with a field "Name of the new part" and "Move". The chosen part starts ticked. While the panel is open a click on a part or group in the drawing chooses it. A part that opens keeps its Explore button, and is chosen from the list. The view in sight changes, the panel follows. The new part's ID comes from its name in lower case with hyphens, made unique in the view. After Add the preview shows the new view and the source has the starter words selected. After Rename and Move the view stays. A refusal is said in the panel, message then repair, and the source is untouched.
+- Source: each edit is one replacement of the span that changed, made with `document.execCommand('insertText')` so one Undo takes it back, then the usual `change()`. The textarea has to be focused and displayed for that, so when the source is hidden show it for the moment of the edit and put pane, scroll and focus back. If the browser refuses, use `setRangeText`. Line endings go through `preserveLines`. A bare graph stays bare after Rename and becomes fenced Markdown after Add and Move, because it then has two diagrams.
+- Entry points: `finish`, `selected`, `relay-change`, `start`, `restore`, `replace` from disk in `relay preview`, theme and mode redraws, `destroy`. `relay preview` has the panel too, and its Save becomes enabled.
+- Invalid inputs: an empty name, a name another part has (allowed), a part of a view in a quote or list (refused by the library), no part ticked.
+- Mutations: `value =` in place of `insertText`; the panel left on the view before; the edit made on the text before the last keystroke; the ID not made unique.
+- Decisions already made: no dragging, no drawing of links, no editing of IDs, no outline of the document. The panel is hidden while one view is edited alone. No single-sided borders, no new colors. The controls are the ones Playground has.
+- Out of scope: `src/`, the landing page, keyboard shortcuts.
+- Done when: `rr t --no-phases tests/playground-edits.test.mjs tests/playground.test.mjs tests/playground-shell.test.mjs tests/playground-link.test.mjs tests/playground-canvas.test.mjs` passes.
 
 ## Log
 
