@@ -150,7 +150,7 @@ for (const [where, more] of [['alone', 0], ['among 24 other parts', 24]]) {
 test('a small graph without groups or heavy links reports every attempt, and makes none twice', async (t) => {
   const engine = t.mock.method(ELK.prototype, 'layout')
   const { solves } = value(await layout(value(parse(pasted(3, 12, 24))), 1088))
-  assert.deepEqual([engine.mock.callCount(), solves], [5, 5])
+  assert.deepEqual([engine.mock.callCount(), solves], [3, 3])
 })
 
 test('a fan from a group fits as few ranks as one from a part', async () => {

@@ -311,9 +311,9 @@ test('a summary names the kind and counts no parts', () => {
   const view = { scene: pieScene, range, fit: { kind: 'fits' }, notes: [] }
   const summary = summarizeView(view)
   assert.deepEqual([summary.type, summary.picture, summary.parts], ['picture', 'pie', 0])
-  const text = describeSummary('shop.md', { diagrams: [[summary]], parts: 0, column: 720, findings: [], message: '' })
+  const text = describeSummary('shop.md', { diagrams: [[summary]], parts: 0, column: 720, findings: [], skipped: [], phoneWidth: 328, message: '' })
   assert.match(text, /1 diagram, 0 parts/)
-  assert.match(text, /calls +Pie chart +513 x 248 +phone 248 x 424/)
+  assert.match(text, /calls +Pie chart +513 x 248 +phone 248 x 424 of 328/)
 })
 
 test('a scene is taken as it is', () => {

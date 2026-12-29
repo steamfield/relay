@@ -1,7 +1,7 @@
 import { failure, success, type Result } from '../contract.js'
-import { skippedIn, type Document } from '../markdown/index.js'
+import type { Document } from '../markdown/index.js'
 import type { CheckedOptions } from '../publish/options.js'
-import { analyze, DEFAULT_WIDTH, findings, options, report, type PublishOptions } from '../publish/checks.js'
+import { analyze, DEFAULT_WIDTH, findings, options, report, skippedIn, type PublishOptions } from '../publish/checks.js'
 import type { PreparedRoot, Progress, Publication } from '../publish/prepare.js'
 import { prose } from './prose.mjs'
 

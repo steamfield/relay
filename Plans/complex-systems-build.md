@@ -250,6 +250,8 @@ The command gains `relay extract <file> <view> --parts a,b --id x --label "X"` a
 - Phase 2 lanes a and b and phase 3 lane a get `Review: lane` in their briefs: they add public functions, commands and tools.
 - 1a landed. Accepted: `selection.mjs` added to the lane so late settings name document lines; the geometry snapshot of the cyclic 23-part graph renewed; the platform example needs 824 px where it fitted 688 before, because its event queue now stays above the notifier.
 - 1c landed. Accepted: while one view is edited alone, export and copy follow the diagram in sight instead of staying on the edited one; an unnamed diagram with nothing left out keeps the old copy notice.
+- 1b landed. Accepted: before a story's first step finishes, `current().step` is undefined, also when the reader chose a later one first. 1d landed after its review, 5 findings, all applied: skipped fences past the limit of 50, the stale sample output, the reason for a missing link, `drawn` split from `draw`, one `skippedLine`.
+- Phase 1 review, 4 findings, all applied: a story that plays on no longer becomes the current diagram; VS Code's Markdown preview and its export stopped reading a playing step as a chosen one (`detail.alone` marks a one-step run); `reader.update` takes a step without a view. The gate also asked for: `skippedIn` through `publish/checks` for the reader, the platform page's hash, sample output in two docs, and lines instead of the first match for two diagrams of one name.
 
 ## Follow-ups
 

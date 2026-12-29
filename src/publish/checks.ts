@@ -3,6 +3,7 @@ import { asAdvice } from '../markdown/advice.js'
 import { compileDocument, type Block, type Document } from '../markdown/index.js'
 import type { ValidationOptions } from './options.js'
 
+export { skippedIn } from '../markdown/index.js'
 export { DEFAULT_WIDTH, options, type PublishOptions, type ValidationOptions } from './options.js'
 
 export interface Finding extends Diagnostic {

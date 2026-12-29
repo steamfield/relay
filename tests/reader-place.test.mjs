@@ -43,6 +43,32 @@ test('the current step is the one in sight, after a choice, a replay and a scrub
   await page.waitForFunction(() => window.articles[0].current().step === undefined)
 })
 
+const story = (name) => `\`\`\`mermaid
+flowchart LR
+  a[${name} shop] --> b[${name} bank]
+%%@relay 1
+%%@view ${name} "${name}"
+%%@step paid "Paid"
+%%@send a -> b "Pay"
+%%@step kept "Kept"
+%%@state b done "Kept"
+\`\`\`
+`
+
+test('a story that plays on doesn’t take over from the diagram in use', async (t) => {
+  const page = await open(t, await article(story('east') + '\nText.\n\n' + story('west')))
+  await page.getByRole('button', { name: 'Paid', exact: true }).last().click()
+  const result = await page.evaluate(() => {
+    const [host] = window.articles
+    let changes = 0
+    document.addEventListener('relay-change', () => changes++)
+    host.current(0).player.seek(1e9)
+    host.current(0).player.select('kept')
+    return [host.current().path, host.current().step, host.current(0).step, changes]
+  })
+  assert.deepEqual(result, ['west', 'paid', 'kept', 0])
+})
+
 for (const key of ['Tab', 'Shift+Tab'])
   test(`${key} never puts the focus behind the playback panel on a small phone`, async (t) => {
     const page = await open(t, commerce, { column: 288, height: 640 })

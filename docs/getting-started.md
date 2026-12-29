@@ -59,10 +59,10 @@ npx -y @steamfield/relay check checkout.md
 ```text
 checkout.md: 1 diagram, 3 parts, checked for a 1088 px column
 
-  line 3   3 parts   752 x 83   phone 168 x 287
+  line 3   3 parts   752 x 83   phone 168 x 287 of 328
 ```
 
-The diagram starts on line 3. It's drawn 752 by 83 pixels on a wide page and 168 by 287 on a phone. If you misspell an ID, this is where you hear about it, with the line to fix.
+The diagram starts on line 3. It's drawn 752 by 83 pixels on a wide page and 168 by 287 on a phone, where 328 pixels across fit. If you misspell an ID, this is where you hear about it, with the line to fix.
 
 ## Look at it
 
@@ -73,7 +73,7 @@ npx -y @steamfield/relay sheet checkout.md --out drawings
 ```text
 checkout.md: 1 diagram, 3 parts, checked for a 1088 px column
 
-  line 3   3 parts   752 x 83   phone 168 x 287
+  line 3   3 parts   752 x 83   phone 168 x 287 of 328
 
 drawings/index.html
 ```

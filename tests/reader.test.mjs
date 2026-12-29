@@ -272,6 +272,32 @@ test('detached mounts dismiss the outline outside the reader and keep the cursor
   assert.deepEqual(result, [undefined, undefined, 100, 'dark'])
 })
 
+const story = (name) => `\`\`\`mermaid
+flowchart LR
+  a[${name} shop] --> b[${name} bank]
+%%@relay 1
+%%@view ${name} "${name}"
+%%@step paid "Paid"
+%%@send a -> b "Pay"
+%%@step kept "Kept"
+%%@state b done "Kept"
+\`\`\`
+`
+
+test('a story that plays on doesn’t take over, and a step on its own belongs to the diagram in use', async (t) => {
+  const { page } = await harness(t)
+  const result = await page.evaluate(async (md) => {
+    await show(md, { step: 'paid' })
+    const first = [reader.current().path, reader.current().step]
+    await show(md, { path: 'west' })
+    reader.current(0).player.select('kept')
+    const second = [reader.current().path, reader.current().step, reader.current(0).step]
+    await show(md, { step: 'kept' })
+    return [first, second, [reader.current().path, reader.current().step]]
+  }, story('east') + '\nText.\n\n' + story('west'))
+  assert.deepEqual(result, [['east', 'paid'], ['west', undefined, 'kept'], ['west', 'kept']])
+})
+
 test('an explicit source block distinguishes identically named nested destinations', async (t) => {
   const { page } = await harness(t)
   const selected = await page.evaluate(async (markdown) => {

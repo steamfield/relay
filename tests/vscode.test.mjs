@@ -83,16 +83,23 @@ test(
     await exportCommand()
     panel.active = false
     await exportCommand()
+    await panel.receive({ ...retry, op: 'select', ticket: rendered.ticket })
+    panel.active = true
+    editor.whileSaving = () => panel.receive({ ...retry, op: 'select', step: undefined, ticket: rendered.ticket })
+    await exportCommand()
+    panel.active = false
     editor.whileSaving = () => editor.edit(shop)
     await exportCommand()
     await panel.receive({ ...retry, ticket: rendered.ticket })
     assert.deepEqual(editor.outputs, [
       ['chosen.svg', renderSvg(article.roots[0].views[2].scene, { mode: 'light', step: 'attempt' }).value],
       ['chosen.svg', renderSvg(article.roots[0].views[0].scene, { mode: 'light' }).value],
+      ['chosen.svg', renderSvg(article.roots[0].views[2].scene, { mode: 'light', step: 'attempt' }).value],
     ])
     assert.deepEqual(editor.dialogs, [
       'Export shop.payments.retry · attempt · light · wide?',
       'Export shop · poster · light · wide?',
+      'Export shop.payments.retry · attempt · light · wide?',
       'Export shop · poster · light · wide?',
     ])
     assert.deepEqual(editor.warnings, ['The diagram changed. Select the current diagram and export again.'])

@@ -20,7 +20,7 @@ npx -y @steamfield/relay check parcel.md
 ```text
 parcel.md: 1 diagram, 2 parts, checked for a 1088 px column
 
-  line 1   2 parts   404 x 72   phone 232 x 72
+  line 1   2 parts   404 x 72   phone 232 x 72 of 328
 ```
 
 Relay checks ordinary Mermaid of [all eleven types](author-guide.md). Add `%%@relay 1` for steps, named views and other `%%@` lines. Without any `%%@` lines, even a syntax error is a warning. Relay skips types it doesn't recognize, such as `journey`.
@@ -54,11 +54,11 @@ npx -y @steamfield/relay check shop.md
 ```text
 shop.md: 2 diagrams, 3 parts, checked for a 1088 px column
 
-  shop            3 parts               640 x 94    phone 163 x 269
-    shop.orders   0 parts, 2 messages   720 x 196   phone 328 x 178
+  shop            3 parts               640 x 94    phone 163 x 269 of 328
+    shop.orders   0 parts, 2 messages   720 x 196   phone 328 x 178 of 328
 ```
 
-Each line is a diagram with its size on a wide page and on a phone. `shop.orders` has no parts of its own, because all three belong to the drawing around it.
+Each line is a diagram with its size on a wide page and on a phone, where 328 pixels across fit. `shop.orders` has no parts of its own, because all three belong to the drawing around it.
 
 Errors and warnings come after the list. Save this as `late.md`. Its last line misspells `courier`:
 
@@ -139,8 +139,8 @@ npx -y @steamfield/relay sheet shop.md --out drawings --png
 ```text
 shop.md: 2 diagrams, 3 parts, checked for a 1088 px column
 
-  shop            3 parts               640 x 94    phone 163 x 269
-    shop.orders   0 parts, 2 messages   720 x 196   phone 328 x 178
+  shop            3 parts               640 x 94    phone 163 x 269 of 328
+    shop.orders   0 parts, 2 messages   720 x 196   phone 328 x 178 of 328
 
 drawings/index.html
 drawings/shop.png

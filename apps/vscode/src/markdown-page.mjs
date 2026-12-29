@@ -34,7 +34,9 @@ function place(item) {
     if (event.target.closest('a, button, input, summary')) event.stopPropagation()
   })
   article.addEventListener('click', () => (item.step = undefined), true)
-  article.addEventListener('relay-select', ({ detail }) => (item.step = detail.step))
+  article.addEventListener('relay-select', ({ detail }) => {
+    if (detail.alone) item.step = detail.step
+  })
   item.holder.replaceChildren(article)
   item.live = { element: article, figures: [...article.querySelectorAll('figure')] }
 }

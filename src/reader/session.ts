@@ -110,7 +110,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const slot = container.querySelector('[data-relay-pending="' + index + '"]')
     if (!slot) return
     holdPlanned(element)
-    const result = enhance(element, {}, () => changed(element))
+    const result = enhance(element, {}, (used) => changed(element, used))
     // The finished article reports a figure that cannot start.
     if (!result.ok) return
     watcher?.unobserve(slot)
@@ -119,13 +119,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     early.set(root.id, result.value)
     container.dispatchEvent(new Event('relay-progress', { bubbles: true }))
   }
-  function changed(element: HTMLElement) {
+  function changed(element: HTMLElement, byReader: boolean) {
     const index = instances.findIndex((item) => item.element === element)
     if (index < 0) {
-      used = element
+      if (byReader) used = element
       return
     }
-    active = index
+    if (byReader) active = index
+    else if (active !== index) return
     notify()
   }
   function current(index = active) {
@@ -164,7 +165,11 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           (blockIndex === undefined || v.fence.start === next.document.blocks[blockIndex].range.start),
       ),
     )
-    const requested = destinations.filter(Boolean).length === 1 ? destinations.indexOf(true) : -1
+    // A step without a view is one of the diagram in use.
+    const stepOnly = step !== undefined && path === undefined && blockIndex === undefined
+    const requested = stepOnly
+      ? Math.max(0, map.findIndex(({ prior }) => prior === active))
+      : destinations.filter(Boolean).length === 1 ? destinations.indexOf(true) : -1
     const keep = new Set<Instance>()
     const mounted: Instance[] = []
     let focused = document.activeElement
@@ -178,7 +183,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const saved = before
         ? readdressed(before.current(), previous?.roots[prior]?.path ?? root.path, root.path)
         : repaired ? priorStale : undefined
-      const start = requested === i ? path : saved?.path
+      const start = requested === i && !stepOnly ? path : saved?.path
       // A requested step is a new place, even in the view that's open.
       const chosen = requested === i ? step : undefined
       const sameView = start === saved?.path && chosen === undefined
@@ -194,7 +199,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const result = enhance(
         element,
         { path: start || undefined, step: chosen ?? (sameView ? saved?.step : undefined) },
-        () => changed(element),
+        (used) => changed(element, used),
         copy ? before.position() : undefined,
       )
       if (!result.ok) {

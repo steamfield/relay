@@ -157,7 +157,8 @@ export function preview(context, initial, { notice, save, span }, closed) {
       return window.showInformationMessage('Select a current Relay diagram first.')
     const key = ticket
     const { view, step } = selected
-    return save(view, step, () => valid(key) && selected?.view === view && selected.step === step)
+    // Playback can finish another step while a dialog is open. The chosen one is still what's exported.
+    return save(view, step, () => valid(key) && selected?.view === view)
   }
   async function receive(message) {
     if (message?.op === 'ready' && !ready) {

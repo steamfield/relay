@@ -31,11 +31,15 @@ export interface Mounted {
   destroy(): void
 }
 
-/** Tracks the view and playback position of one figure or connected diagram. */
+/**
+ * Tracks the view and playback position of one figure or connected diagram.
+ *
+ * @param change - Called with true when a reader used the diagram, and with false when only its playback moved on.
+ */
 export function enhance(
   element: HTMLElement,
   selection: Selection,
-  change: () => void,
+  change: (used: boolean) => void,
   position?: Position,
 ) {
   const figure = element.matches('figure,[data-relay-root]')
@@ -72,7 +76,7 @@ export function enhance(
           if (typeof step === 'string') steps.set(path(), step)
           else if (step === null) steps.delete(path())
         }
-        change()
+        change(type !== 'relay-select')
       },
       // A click on a task opens another diagram, which has to be the last one to say it's in use.
       { signal: events.signal, capture: type === 'click' },
@@ -137,8 +141,9 @@ export function mountArticle(container: HTMLElement, options: Start = {}): Resul
       destroy()
       return failure('E_INPUT', 'Invalid view or step.', 'Use its identifier.')
     }
-    const result = enhance(element, selected.value, () => {
-      active = i
+    const result = enhance(element, selected.value, (used) => {
+      if (used) active = i
+      else if (active !== i) return
       container.dispatchEvent(new Event('relay-change', { bubbles: true }))
     })
     if (!result.ok) {

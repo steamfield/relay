@@ -102,12 +102,17 @@ for (const [option, message, repair] of [
     })
   })
 
-test('the first view wins when two diagrams have the same path', async () => {
+test('two diagrams with the same path are told apart by their lines', async () => {
   const roots = await rootsOf(shop + '\nMore shops\n\n' + shop.replace('Online shop', 'Other shop'))
   assert.equal(roots.length, 2)
-  const picture = value(drawView(roots, { view: 'shop' }))
+  const { ok, diagnostics: [{ message, repair }] } = drawView(roots, { view: 'shop' })
+  assert.deepEqual([ok, message], [false, '2 diagrams are called shop.'])
+  const [first, second] = roots.map(({ views }) => 'line ' + views[0].range.line)
+  assert.equal(repair, `Use the line of the one you mean: ${first}, ${second}.`)
+  const picture = value(drawView(roots, { view: first }))
   assert.match(picture.html, /<title>Online shop<\/title>/)
   assert.deepEqual(value(drawView(roots)), picture)
+  assert.match(value(drawView(roots, { view: second })).html, /<title>Other shop<\/title>/)
 })
 
 for (const [body, description] of [

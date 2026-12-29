@@ -150,9 +150,11 @@ export const controls: Controls = (host, view, paint, options) => {
     if (playing && !cursor.step && cursor.time > 0 && !frame.settled) return
     const finished = frame.settled ? frame.step : story.steps.findLast((s) => s.settleAt <= cursor.time)?.id
     const step = cursor.poster ? null : cursor.step ?? finished ?? null
-    if (!stopped && step === selected) return
+    // The first frame of a one-step run, also when a reader plays the same step again.
+    const alone = playing && !!cursor.step
+    if (!stopped && !alone && step === selected) return
     selected = step
-    host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step } }))
+    host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step, alone } }))
   }
 
   function update(cursor: Cursor) {

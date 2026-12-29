@@ -70,6 +70,7 @@ for (const host of ['remark', 'markdown-it']) {
         roots: [],
         diagnostics: report.diagnostics,
         report,
+        skipped: [],
         width: 1088,
       })
       const body = value(compileDocument(invalid, { host })).blocks[0].body

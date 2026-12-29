@@ -133,6 +133,17 @@ test('an edit elsewhere lets a story play on', async (t) => {
   await finishPlayback(page)
 })
 
+test('an edit elsewhere lets a story play on after its first step', async (t) => {
+  const { page, update } = await preview(t, story + '\n' + plain, { playback: true })
+  await page.getByRole('button', { name: 'Play from start' }).click()
+  const status = page.locator('figure').first().getByText(/Step \d of 3/)
+  for (let i = 0; i < 100 && !(await status.innerText()).includes('Step 2'); i++) await page.clock.runFor(100)
+  assert.match(await status.innerText(), /^Playing · Step 2/)
+  await update('Before.\n\n' + story + '\n' + plain.replace('Customer', 'Buyer'))
+  await drawn(page, 'Buyer')
+  await finishPlayback(page)
+})
+
 test('the drawings appear when Relay’s script runs before VS Code has written the page', async (t) => {
   const { page } = await preview(t, plain, { late: true })
   await drawn(page, 'Customer')
