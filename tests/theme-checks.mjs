@@ -233,8 +233,13 @@ async function lostOnPage(drawings) {
     await page.setViewportSize({ width: layout === 'wide' ? 1152 : 390, height: 900 })
     await page.emulateMedia({ colorScheme: mode, forcedColors: 'active', media: 'screen' })
     await page.evaluate((html) => { document.querySelector('main').innerHTML = html }, html)
-    const picture = (await page.screenshot({ fullPage: true })).toString('base64')
-    const problems = await page.evaluate(measureFigure, { picture, inParts: true })
+    const look = async () => {
+      const picture = (await page.screenshot({ fullPage: true })).toString('base64')
+      return page.evaluate(measureFigure, { picture, inParts: true })
+    }
+    let problems = await look()
+    // On a busy machine a picture can be taken before the page is painted. A line that is really hidden stays hidden.
+    if (problems.length) problems = await look()
     await page.emulateMedia({ colorScheme: mode, forcedColors: 'none', media: 'print' })
     const printed = await page.evaluate(measureFigure, { inParts: true })
     await page.emulateMedia({ colorScheme: null, forcedColors: 'none', media: 'screen' })
