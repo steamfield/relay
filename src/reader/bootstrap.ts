@@ -31,6 +31,7 @@ export interface Mounted {
   destroy(): void
 }
 
+/** Tracks the view and playback position of one figure or connected diagram. */
 export function enhance(
   element: HTMLElement,
   selection: Selection,
@@ -54,12 +55,23 @@ export function enhance(
   if (!position && selection.step && (!selection.path || selection.path === path()) && player()?.select(selection.step).ok)
     steps.set(path(), selection.step)
   const events = new AbortController()
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' || event.defaultPrevented || event.repeat) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const link = event.target
+    if (!(link instanceof HTMLAnchorElement) || !link.matches('[data-task][data-relay-to][href]')) return
+    event.preventDefault()
+    link.click()
+  }, { signal: events.signal })
   for (const type of ['click', 'focusin', 'relay-view', 'relay-select']) {
     element.addEventListener(
       type,
       (event) => {
-        if (type === 'relay-select' && event instanceof CustomEvent && typeof event.detail?.step === 'string')
-          steps.set(path(), event.detail.step)
+        if (type === 'relay-select' && event instanceof CustomEvent) {
+          const step = event.detail?.step
+          if (typeof step === 'string') steps.set(path(), step)
+          else if (step === null) steps.delete(path())
+        }
         change()
       },
       // A click on a task opens another diagram, which has to be the last one to say it's in use.

@@ -245,7 +245,7 @@ test('a broken precompiled payload leaves all static content available and can b
   assert.deepEqual(result, ['E_PAYLOAD', true, true, 'E_LIFECYCLE', undefined, false])
 })
 
-test('detached mounts dismiss the outline outside the reader and keep the cursor and explicit export step on mode change', async (t) => {
+test('detached mounts dismiss the outline outside the reader and keep the cursor and the step in sight on mode change', async (t) => {
   const { page } = await harness(t)
   // Reduced motion settles any scrubbed position, so scrub with motion on.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -268,7 +268,8 @@ test('detached mounts dismiss the outline outside the reader and keep the cursor
       reader.current().element.querySelector('figure').dataset.mode,
     ]
   }, examples.shop)
-  assert.deepEqual(result, ['paid', 'paid', 100, 'dark'])
+  // Before the first step finishes, there's no step for a link to open.
+  assert.deepEqual(result, [undefined, undefined, 100, 'dark'])
 })
 
 test('an explicit source block distinguishes identically named nested destinations', async (t) => {
@@ -348,7 +349,7 @@ test('changing mode inside a nested view keeps Back, the sibling route and every
     await back.click()
   }
   assert.deepEqual(labels, ['Back to Retries', 'Back to Payments', 'Back to Shop'])
-  assert.deepEqual(await state(), ['shop', 'paid', 4000, 'light'])
+  assert.deepEqual(await state(), ['shop', 'pending', 4000, 'light'])
   assert.equal(await back.isHidden(), true)
 })
 

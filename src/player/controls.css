@@ -223,6 +223,8 @@
   .relay-tall .relay-deliveries {max-height:100px;overflow:auto}
   .relay-tall .relay-steps {max-height:84px;overflow:auto}
 }
+.relay-stage:has(.relay-map :focus-visible, .relay-scope:focus-visible) .relay-dock,
+.relay-tall:has(.relay-map :focus-visible) .relay-controls { position: static }
 /* Forced colors remove gradients and shadows. Keep the track in system colors. */
 @media (forced-colors: active) {
   .relay-controls .relay-link {

@@ -1,7 +1,8 @@
 /** Following a task on a published page, up to the moment the reader can explore the system. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bodies, document as read } from './fixtures.mjs'
+import { build } from 'esbuild'
+import { bodies, document as read, value } from './fixtures.mjs'
 import { article, follow, inSight, mount, open, reader, settled, system, task, topOf } from './gantt-page.mjs'
 
 const fence = (...lines) => ['~~~mermaid', ...lines, '~~~', ''].join('\n')
@@ -311,10 +312,12 @@ test('a task with no change has no link and clicking it stays in the plan', asyn
 })
 
 test('a missing destination leaves muted words without an arrow or a Tab stop in either version', async (t) => {
-  const page = await open(t, short, { mount: false })
+  const mail = fence('flowchart LR', 'queue --> inbox', '%%@relay 1', '%%@view mail "Mail"')
+  const page = await open(t, await article(mail + example), { mount: false })
   await system(page, 'Online shop').evaluate((root) => root.remove())
   await mount(page)
   await settled(page)
+  assert.equal(await page.evaluate(() => articles[0].current().path), 'mail')
   const drawn = task(page, 'provider')
   assert.equal(await drawn.locator('.relay-changes').textContent(), 'Changes Payments and Card provider')
   const fill = (selector) => drawn.locator(selector).evaluate((el) => getComputedStyle(el).fill)
@@ -322,11 +325,12 @@ test('a missing destination leaves muted words without an arrow or a Tab stop in
   assert.equal(await text(page, 'provider').innerText(), 'Changes Payments and Card provider')
   assert.equal(await text(page, 'provider').evaluate((el) => getComputedStyle(el).textDecorationLine), 'none')
   assert.equal(await page.locator('a[data-task][href]').count(), 0)
+  await follow(page, 'provider')
+  assert.equal((await reader(page)).hash, '')
+  assert.equal(await page.evaluate(() => articles[0].current().path), 'plan')
   await map(page).focus()
   await page.keyboard.press('Tab')
   assert.equal((await reader(page)).task, undefined)
-  await follow(page, 'provider')
-  assert.equal((await reader(page)).hash, '')
 })
 
 for (const [kind, options] of [
@@ -377,3 +381,78 @@ for (const gesture of ['Ctrl-click', 'middle-click']) {
     assert.equal((await reader(page)).hash, '')
   })
 }
+
+test('Space follows a task to the open story at its chosen step and returns to the plan', async (t) => {
+  const page = await open(t, store.replace('<main>', '<main data-relay-history="off">'))
+  await button(page, 'Charge').click()
+  const place = () => page.evaluate(() => {
+    const { element, path, step } = articles[0].current()
+    return [element.contains(document.activeElement), path, step]
+  })
+  await map(page).getByRole('link', { name: /^Move to the new card provider/ }).press('Space')
+  assert.deepEqual(await place(), [true, 'shop', 'charge'])
+  await button(line(page), 'Return to A new shop').press('Space')
+  assert.deepEqual(await place(), [true, 'plan', undefined])
+})
+
+test('the tall playback panel moves out of the way while a map button has keyboard focus', async (t) => {
+  const tall = await article(long.replace('flowchart LR', 'flowchart TB'))
+  const page = await open(t, tall, { height: 640 })
+  const panel = page.getByRole('group', { name: 'Playback', exact: true })
+  const position = () => panel.evaluate((el) => getComputedStyle(el).position)
+  assert.equal(await position(), 'sticky')
+  await page.keyboard.press('Tab')
+  const payments = page.locator('.relay-map').getByRole('button', { name: 'Explore Payments' })
+  await payments.focus()
+  await payments.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  assert.equal(await position(), 'static')
+  const { y, height } = await panel.boundingBox()
+  assert.ok(y + height <= (await payments.boundingBox()).y)
+  await button(page, 'Charge').focus()
+  assert.equal(await position(), 'sticky')
+})
+
+async function liveReader(t, source, selection) {
+  const page = await open(t, '<main data-relay-history="off"></main>', {
+    mount: false, reducedMotion: 'no-preference',
+  })
+  const bundle = await build({
+    stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
+    bundle: true, write: false, globalName: 'Relay',
+  })
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  value(await page.evaluate(async ({ source, selection }) => {
+    window.live = Relay.mountReader(document.querySelector('main')).value
+    const { ok, diagnostics } = await live.update(source, selection)
+    return { ok, diagnostics }
+  }, { source, selection }))
+  return page
+}
+
+test('the live reader follows a click to an already open shop and returns to the plan', async (t) => {
+  const page = await liveReader(t, long, { path: 'shop', step: 'charge' })
+  const place = () => page.evaluate(() => {
+    const { element, path, step, player } = live.current()
+    return [element.contains(document.activeElement), path, step, player.snapshot().time]
+  })
+  await follow(page, 'provider')
+  assert.deepEqual(await place(), [true, 'shop', 'charge', 3900])
+  await button(line(page), 'Return to A new shop').press('Enter')
+  assert.deepEqual(await place(), [true, 'plan', undefined, 0])
+})
+
+test('a lone story keeps the last finished step across a redraw and clears it on replay', async (t) => {
+  const source = fence(bodies('Examples/shop')[0].replace(/.*%%@view .*/, ''))
+  const page = await liveReader(t, source, { blockIndex: 0, step: 'paid' })
+  const places = await page.evaluate(async (source) => {
+    const place = () => [live.current().step, live.current().player.snapshot().time]
+    const initial = place()
+    live.current().player.seek(3500)
+    const scrubbed = place()
+    await live.update(source, { mode: 'dark' })
+    const restored = place()
+    live.current().player.replay()
+    return [initial, scrubbed, restored, place()]
+  }, source)
+  assert.deepEqual(places, [['paid', 8500], ['charge', 3500], ['charge', 3500], [undefined, 0]])
+})
