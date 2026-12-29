@@ -1,1 +1,49 @@
-/* The parts and links a reader follows in a still flowchart. */
+/* Keep the connections under the drawing, where longer names have room to wrap. */
+@media screen {
+  .relay-map[data-tracing] { max-height: 68vh }
+  .relay-map[data-tracing] [data-node] { cursor: pointer }
+  .relay-map [data-dim] { opacity: 0.24 }
+  .relay-map [data-selected] { outline: 2px solid var(--relay-action); outline-offset: 3px }
+  .relay-map[data-tracing] [data-route][data-last] path { stroke: var(--relay-action); stroke-width: 3 }
+  .relay-map[data-tracing] [data-terminal][data-last] { fill: var(--relay-action) }
+}
+.relay-trace {
+  margin: 16px auto 0;
+  max-width: 76ch;
+  padding-inline: 8px;
+  overflow-anchor: none;
+  font: 550 14px/1.4 system-ui,sans-serif;
+  text-align: left;
+  color: var(--relay-ink);
+}
+.relay-trace:empty { display: none }
+.relay-trace strong { display: block; width: fit-content; margin-bottom: 8px; font-size: 16px }
+.relay-trace [role=group] > div {
+  display: grid;
+  grid-template-columns: 3em minmax(0,1fr);
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--relay-muted);
+}
+.relay-trace ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0 }
+.relay-trace li { min-width: 0; margin: 0; padding: 0 }
+.relay-trace button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  background: var(--relay-face);
+  color: var(--relay-action);
+  border: 1px solid var(--relay-divider);
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.relay-trace button:hover { background: var(--relay-wash) }
+.relay-trace button[aria-current] { border-color: currentColor; font-weight: 700 }
+.relay-trace :focus-visible { outline: 2px solid var(--relay-action); outline-offset: 2px }
+@media print {
+  .relay-trace { display: none }
+}

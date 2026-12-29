@@ -8,6 +8,19 @@ export function copyPlace(before: HTMLElement, after: HTMLElement, focused: Elem
   before.querySelectorAll<HTMLDetailsElement>('.relay-section').forEach((section, index) => {
     sections[index].open = section.open
   })
+  // The flowchart's controls load after this copy takes its place.
+  const previous = before.querySelector<HTMLElement>('.relay-map[data-tracing]')
+  const map = after.querySelector<HTMLElement>('figure:not([data-relay-away]) .relay-map')
+  if (previous && map) {
+    if (previous.dataset.trace) map.dataset.trace = previous.dataset.trace
+    if (previous.dataset.hop) map.dataset.hop = previous.dataset.hop
+    if (focused === previous) return map
+    const panel = focused?.closest('.relay-trace')
+    if (focused && panel && before.contains(panel)) {
+      map.dataset.traceFocus = String([...panel.querySelectorAll('strong,button')].indexOf(focused))
+      return map
+    }
+  }
   if (!(focused instanceof HTMLElement) || !before.contains(focused)) return focused
   if (focused.closest('.relay-visit')) return null
   const planned = plannedLink(focused)

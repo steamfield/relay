@@ -19,6 +19,7 @@ export type Draw = (
   layout: 'wide' | 'compact',
   plates: Plates,
   x: number,
+  inline?: boolean,
 ) => {
   markup: string
   height: number
@@ -26,10 +27,10 @@ export type Draw = (
   legend?: (left: number, top: number, width: number) => ReturnType<typeof legend>
 }
 
-export const flowchart: Draw = (view, frame, layout, plates, x) => {
+export const flowchart: Draw = (view, frame, layout, plates, x, inline) => {
   const geometry = view.layouts[layout]
   const p = plates.ordinary
-  const links = routes(view, geometry.routes, frame, p, plates.look)
+  const links = routes(view, geometry.routes, frame, p, plates.look, undefined, inline ? layout : undefined)
   let height = geometry.height
   let notes = ''
   for (const note of links.footnotes) {
@@ -86,7 +87,9 @@ export function drawing(
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
     : `role="img" aria-labelledby="relay-title relay-desc"`
-  const { markup, height: bottom, boxes, legend: ownLegend } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
+  const { markup, height: bottom, boxes, legend: ownLegend } = types[view.type ?? 'flowchart'](
+    view, frame, layout, plates, x, !!prefix,
+  )
   // The figure's text version has the links for the keyboard, and hides this copy from a screen reader.
   const inside = prefix ? markup.replaceAll('<a href=', '<a tabindex="-1" href=') : markup
   const names = geometry.sequence?.names

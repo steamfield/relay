@@ -76,6 +76,13 @@ function staticMap(figure: HTMLElement, played: boolean, checkpoint: Checkpoint 
       : failure('E_UNSUPPORTED', 'The code that plays this diagram isn’t loaded.', 'Await loadPlayers before mounting.')
   }
   let dead = false
+  let following: ReturnType<typeof import('./trace.js').trace> | undefined
+  if (!played && map.querySelector('[data-route][data-from]')) {
+    // If the optional download fails the published map still works.
+    import('./trace.js').then(({ trace }) => {
+      if (!dead) following = trace(figure, map)
+    }, () => {})
+  }
   return {
     play: noop,
     pause: noop,
@@ -84,9 +91,11 @@ function staticMap(figure: HTMLElement, played: boolean, checkpoint: Checkpoint 
     select: noop,
     snapshot: () => checkpoint,
     destroy() {
-      if (!dead) mounted.delete(figure)
+      if (dead) return
+      mounted.delete(figure)
       dead = true
       if (observer) observer.disconnect()
+      following?.destroy()
       stop?.()
     },
   }
