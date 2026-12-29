@@ -96,7 +96,7 @@ test('a two-way link appears on both sides and selecting a group lights its memb
 })
 
 test('a mode change restores the selection and the link back in an explorer', async (t) => {
-  const page = await open(t, '<main></main>', { mount: false })
+  const page = await open(t, '<main></main><div style="height:200vh"></div>', { mount: false })
   const bundle = await build({
     entryPoints: ['@steamfield/relay/reader'], bundle: true, format: 'iife', globalName: 'Relay', write: false,
   })
@@ -109,11 +109,16 @@ test('a mode change restores the selection and the link back in an explorer', as
   await page.locator('[data-layout]:visible [data-node=a]').click()
   await group(page, 'Site').getByRole('button', { name: 'Orders' }).click()
   await group(page, 'Orders').getByRole('button', { name: 'Books' }).focus()
+  const reading = await page.evaluate(() => {
+    scrollBy(0, innerHeight)
+    return scrollY
+  })
   assert.ok(await page.evaluate((source) => reader.update(source, { mode: 'dark' }).then((r) => r.ok), shop))
   const back = page.locator('figure[data-mode=dark]').getByRole('group', { name: 'Orders' })
   await back.waitFor()
   assert.deepEqual(await back.locator('button[aria-current]').allTextContents(), ['Site'])
   assert.deepEqual(await back.locator('button:focus').allTextContents(), ['Books'])
+  assert.equal(await page.evaluate(() => scrollY), reading)
 })
 
 test('only mounting the flowchart requests tracing and a failed download leaves it readable', async (t) => {
@@ -151,4 +156,52 @@ test('destroy restores both drawings of a standalone figure and removes the cont
   assert.equal(await page.locator('[data-layout]:visible [data-node=ac]').evaluate((node) =>
     getComputedStyle(node).opacity), '0.24')
   await page.evaluate(() => current.destroy())
+})
+
+test('loading tracing leaves a tall drawing and the text below it in place', async (t) => {
+  const html = await article(fence('flowchart TB', 'a --> b --> c --> d --> e --> f --> g --> h', '%%@relay 1'))
+  const page = await open(t, html, { height: 600, mount: false })
+  const layout = () => page.evaluate(() => [
+    document.querySelector('.relay-map').getBoundingClientRect().height,
+    document.querySelector('.room:last-child').getBoundingClientRect().top,
+  ])
+  const before = await layout()
+  await mount(page)
+  await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
+  assert.deepEqual(await layout(), before)
+  assert.equal(await page.getByRole('button', { name: 'Follow a connection' }).count(), 0)
+})
+
+for (const [column, height] of [[1088, 820], [328, 700]]) {
+  test('walking down the map keeps the destination above the panel at ' + column, async (t) => {
+    const page = await open(t, battle, { column, height })
+    await ready(page)
+    await page.locator('.relay-map').evaluate((map) => scrollBy(0, map.getBoundingClientRect().top - 180))
+    const before = await page.evaluate(() => scrollY)
+    await page.locator('[data-layout]:visible [data-node=dns]').click()
+    const panel = group(page, 'Global traffic manager')
+    assert.equal(await page.evaluate(() => scrollY), before)
+    const box = await panel.evaluate((group) => group.parentElement.getBoundingClientRect().toJSON())
+    assert.ok(box.bottom <= height + 1 && box.height <= height * 0.4 + 1, JSON.stringify(box))
+    await panel.getByRole('button', { name: 'Monitoring · Drain' }).click()
+    const destination = await page.locator('[data-layout]:visible [data-node=telemetry] .face').boundingBox()
+    const top = await group(page, 'Monitoring').evaluate((group) => group.parentElement.getBoundingClientRect().top)
+    assert.ok(destination.y >= 0 && destination.y + destination.height <= Math.min(height, top),
+      JSON.stringify({ destination, top }))
+  })
+}
+
+test('the selected connections leave a focused Explore button uncovered', async (t) => {
+  const tall = shop.replace('flowchart LR', 'flowchart TB').replace('c[Books]', 'c[Books] --> d --> e --> f --> g')
+  const page = await open(t, await article(tall), { column: 328, height: 600 })
+  await page.locator('.relay-map[aria-keyshortcuts~=Enter]').waitFor()
+  await page.locator('[data-layout]:visible [data-node=a]').click()
+  const explore = page.getByRole('button', { name: 'Explore Orders', exact: true })
+  await explore.evaluate((button) => scrollBy(0, button.getBoundingClientRect().bottom - innerHeight + 12))
+  await page.keyboard.press('Tab')
+  assert.ok(await explore.evaluate((button) => {
+    const box = button.getBoundingClientRect()
+    return button.matches(':focus-visible') && box.top >= 0 && box.bottom <= innerHeight &&
+      document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button
+  }))
 })

@@ -56,15 +56,22 @@ function highlight(map: HTMLElement, selected?: Part, last?: string) {
   }
 }
 
-function center(map: HTMLElement, part: Part, animate: boolean) {
+/** Center within the map. Only a reader's move can also scroll the page above the panel. */
+function center(map: HTMLElement, part: Part, panel?: HTMLElement) {
   const box = partIn(map, part.id)?.getBoundingClientRect()
   if (!box) return
   const bounds = map.getBoundingClientRect()
-  map.scrollBy({
-    left: box.left - bounds.left + (box.width - map.clientWidth) / 2,
-    top: box.top - bounds.top + (box.height - map.clientHeight) / 2,
-    behavior: animate && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
-  })
+  const behavior = panel && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
+  // Account for the map's own scroll before moving the page, even while it is still animating.
+  const available = map.scrollHeight - map.clientHeight
+  const middle = box.top - bounds.top + (box.height - map.clientHeight) / 2
+  const top = Math.max(0, Math.min(available, map.scrollTop + middle)) - map.scrollTop
+  map.scrollBy({ left: box.left - bounds.left + (box.width - map.clientWidth) / 2, top, behavior })
+  if (!panel) return
+  const above = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+  const below = innerHeight - panel.getBoundingClientRect().height
+  if (box.top - top < above || box.bottom - top > below)
+    window.scrollBy({ top: box.top - top + (box.height - above - below) / 2, behavior })
 }
 
 function button(text: string, click: () => void) {
@@ -126,9 +133,10 @@ function controls(map: HTMLElement, start: Part, prompt: boolean) {
     else delete map.dataset.hop
     highlight(map, part, route)
     panel.replaceChildren(choices(part, walk, route))
+    panel.scrollTop = 0
     if (fromPanel) panel.querySelector('strong')!.focus({ preventScroll: true })
     status.textContent = fromPanel || restore ? '' : part.name
-    center(map, part, !restore)
+    center(map, part, restore ? undefined : panel)
   }
 
   function clear(destroy = false) {
@@ -165,7 +173,7 @@ function listen(
     else if (event.target !== map && !panel.contains(event.target as Node)) return
     else if (event.key === 'Enter' && event.target === map) {
       if (!part) walk(start)
-      else center(map, part, true)
+      else center(map, part, panel)
     } else if (part && ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
       const back = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
       const next = back ? part.from[0] : part.to[0]
@@ -195,7 +203,7 @@ export function trace(figure: HTMLElement, map: HTMLElement): { destroy(): void 
   delete map.dataset.traceFocus
   const resize = new ResizeObserver(() => {
     const part = selected()
-    if (part) center(map, part, false)
+    if (part) center(map, part)
   })
   resize.observe(map)
   return {
