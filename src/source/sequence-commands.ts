@@ -32,6 +32,7 @@ function settingsFirst(rows: Row[], { edges, headerRange }: SequenceGraph) {
   if (first && first.name !== 'relay')
     fail('E_SYNTAX', first.range, 'The marker must come first.', 'Put %%@relay 1 before Relay commands.')
   const firstMessage = edges[0]?.range.start ?? Infinity
+  const late: Span[] = []
   let started = false
   for (const { name, range, span } of rows) {
     refuseUnknown(name, span, true)
@@ -43,11 +44,16 @@ function settingsFirst(rows: Row[], { edges, headerRange }: SequenceGraph) {
     if (range.start < headerRange.start)
       fail('E_SYNTAX', range, 'Misplaced sequence command.', 'Put this after sequenceDiagram.')
     if (storyCommands.includes(name)) started = true
-    else if (started || range.start > firstMessage) {
-      const repair = range.start > firstMessage ? 'Put this before the first message.' : 'Put this before the story.'
-      fail('E_SYNTAX', range, 'Settings must precede the story.', repair)
-    }
+    else if (started || range.start > firstMessage) late.push(range)
   }
+  if (!late.length) return
+  const repair = late[0] === first.range
+    ? 'Put %%@relay 1 before the first message. Put any settings right after %%@relay 1.'
+    : 'Put the settings right after %%@relay 1, before the first message.'
+  if (late.length === 1) fail('E_SYNTAX', late[0], 'Settings must precede the story.', repair)
+  const message = 'Settings come too late'
+  const diagnostic = { code: 'E_SYNTAX', range: late[0], message, repair, places: late }
+  throw Object.assign(new Error(message), { diagnostic })
 }
 
 /** A section's range can end at its last message. Comments up to the next heading still belong to it. */

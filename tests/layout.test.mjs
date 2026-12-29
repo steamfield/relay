@@ -44,8 +44,10 @@ for (const [name, view] of Object.entries(reference))
     test(name + ' keeps every route independently traceable at ' + width, async () => {
       const geometry = unwrap(await layout(view, width))
       assert.ok(geometry.solves <= 5)
-      if (name === 'platform' && width < 688) assert.ok(geometry.width > width)
-      else assert.equal(geometry.width, width)
+      if (name === 'platform') {
+        assert.ok(boxOf(geometry, 'events').y < boxOf(geometry, 'notify').y)
+        assert.equal(geometry.width, Math.max(width, 824))
+      } else assert.equal(geometry.width, width)
       clear(view, geometry)
       assert.equal(JSON.stringify(unwrap(await layout(view, width))), JSON.stringify(geometry))
     })
@@ -148,6 +150,23 @@ test('a crowded source has an independent port for each of eight destinations', 
   assert.equal(g.width, 288)
   clear(view, g)
 })
+
+for (const width of [1088, 328])
+  test('the main route comes before both retries at ' + width, async () => {
+    const view = unwrap(parse('flowchart TB\na --> b --> c --> d --> b\nd --> e --> b'))
+    const drawing = unwrap(await layout(view, width))
+    clear(view, drawing)
+    for (const [from, to] of ['ab', 'bc', 'cd', 'de'])
+      assert.ok(boxOf(drawing, from).y < boxOf(drawing, to).y, from + ' before ' + to)
+  })
+
+for (const body of ['a --> b --> c --> a', 'a --> a', 'a --> b --> a\nc --> d --> c'])
+  test('layout is repeatable without an entry for ' + body.replace('\n', ' and '), async () => {
+    const view = graph(body)
+    const drawing = unwrap(await layout(view, 1088))
+    clear(view, drawing)
+    assert.deepEqual(unwrap(await layout(view, 1088)), drawing)
+  })
 
 test('replies, cycles and disconnected peers retain their source identities', async () => {
   const view = graph('a --> b\nb --> a\nb --> c\nc --> a\nisolated[Check manifest]')

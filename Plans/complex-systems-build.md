@@ -97,6 +97,8 @@ Phase 2 (scaffolded when it starts):
 
 ### Phase 1: What you see is what you share (MVP)
 
+Scaffold: dd535ef62972aa49454d9b17181de4334a88cdc2
+
 Demo: `relay link rollout.md --view commerce --step paid`, open it, and Playground is paused on Paid. Follow the plan's first task and choose Edit this view: the ER diagram opens. `relay check mixed.md` lists the two skipped fences. `battle.md` draws Clients at the top.
 
 Test cases:
@@ -112,10 +114,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | src/layout/engine.mjs, src/source/mermaid/groups.ts, src/source/sequence-commands.ts, src/source/notices.ts, tests/layout.test.mjs, tests/large-graphs.test.mjs, tests/sequence-source.test.mjs, tests/mermaid.test.mjs | contracts | tests/reading-order.test.mjs | gpt-6.3-astra | pending | | its tests and layout tests pass |
-| b | M | src/reader/bootstrap.ts, src/player/controls.ts, src/player/controls.css, src/player/gantt-arrive.ts, src/player/gantt-return.ts, tests/controls.test.mjs, tests/gantt-arrive.test.mjs | contracts, src/reader/session.ts | tests/reader-place.test.mjs | gpt-6.3-astra | pending | | its tests and the bundle limits pass |
-| c | M | apps/web/playground/index.mjs, apps/web/playground/ui.mjs, apps/web/playground/style.css, apps/web/app.mjs, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-link.test.mjs | gpt-6.3-astra | pending | | its tests pass |
-| d | M | apps/cli/src/core/link.ts, apps/cli/src/core/playground.ts, apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/errors.ts, apps/cli/src/mcp/, src/author/sheet.ts, src/author/summary.ts, src/author/describe.ts, apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts | | gpt-6.3-astra | pending | | its tests, lint and typecheck pass |
+| a | S | src/layout/engine.mjs, src/source/mermaid/groups.ts, src/source/sequence-commands.ts, src/source/notices.ts, src/source/selection.mjs, tests/layout.test.mjs, tests/large-graphs.test.mjs, tests/sequence-source.test.mjs, tests/mermaid.test.mjs | contracts | tests/reading-order.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-1a | its tests and layout tests pass |
+| b | M | src/reader/bootstrap.ts, src/player/controls.ts, src/player/controls.css, src/player/gantt-arrive.ts, src/player/gantt-return.ts, tests/controls.test.mjs, tests/gantt-arrive.test.mjs | contracts, src/reader/session.ts | tests/reader-place.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-1b | its tests and the bundle limits pass |
+| c | M | apps/web/playground/index.mjs, apps/web/playground/ui.mjs, apps/web/playground/style.css, apps/web/app.mjs, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-link.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-1c | its tests pass |
+| d | M | apps/cli/src/core/link.ts, apps/cli/src/core/playground.ts, apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/errors.ts, apps/cli/src/mcp/, src/author/sheet.ts, src/author/summary.ts, src/author/describe.ts, apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts | | gpt-6.3-astra | running | deliver/complex-systems-1d | its tests, lint and typecheck pass |
 
 Every lane may add cases to the test files it owns and must keep the ones that are there. The repository keeps a case in the file for its subject, so there are no regressions files.
 
@@ -183,6 +185,51 @@ Following connections: a click, tap or Enter on a part of a still flowchart keep
 | b | M | src/author/add-inside.ts, src/author/relabel.ts | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | pending | | its tests pass |
 | c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, scripts/bundles.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | pending | | its tests and bundle limits pass |
 
+Test cases:
+- extract: `dense.md`, Shipping, Retry queue and Dead letters into Dispatch: the overview has Dispatch in Background work with the four crossing links in their directions and labels, the inside has the retry loop, every untouched line is byte for byte the same, and both compile without a new finding. A whole group. A chain with `&` that mixes moved and unmoved parts. Parts from two groups. A labeled parallel link stays, two identical unlabeled ones merge and are reported, solid and dotted stay two. `%%@kind` moves. CRLF, quoted IDs, labels with quotes and brackets. An unnamed parent among other fences. Another diagram right after the parent stays its own.
+- extract refuses, with the line: a step, style or class that names a moved part; a moved part with a diagram inside; a plan or another view that names one; numbered `linkStyle`; every part of the view; no part; an unknown part; a taken or malformed ID; a parent in a quote or a list, or embedded; a sequence; every member of a group without the group; a document with an error in that run.
+- add inside: each of the five types compiles without a new error; neighbors default to the linked parts and use their IDs; a chosen list; none; an unnamed parent gets a name; a part that already has a diagram is refused; `select` covers the starter text exactly; CRLF.
+- relabel: a bracket label, a quoted one, a part written as only its ID, a sequence participant, a state; the copy with the same words in another view follows and a different wording stays; quotes, brackets, `#`, emoji and a line break; empty and over-long names are refused; IDs and links don't change.
+- trace: click, tap, Enter and arrows; From and To with labels; the last hop stays marked; Escape and empty space clear; the part scrolls into view at 328 px; a part that opens keeps Explore; mode switch and resize keep the selection; print shows everything at full strength; no trace on a figure with a story, or of another type; nothing extra downloads until a flowchart is mounted.
+
+#### Lane a brief, phase 2
+
+- Goal: move chosen parts of a still flowchart into a diagram of their own, or say exactly what stops it.
+- Interface: `extractParts(document, { root, view, parts, into })` in `src/author/extract/index.ts` as in Contracts. `root` and `view` name the parent as `PartName` does. `parts` holds IDs of parts or groups. `into.label` defaults to a chosen group's title, and otherwise to the ID.
+- Behavior: the paragraph on extraction above is the rule. `plan.ts` reads the parent's `parseGraph` tree and the parsed view and returns what moves, crosses, merges or refuses. `write.ts` turns that into edits: it keeps whole statements that name no moved part, and for the others writes the unmoved declarations and links back in the same place, in the same group, with the source's own text for each part and connector. The new part and the crossing links go after the last graph statement and before the first command that follows it. The inside starts with the parent's header and direction, declares the moved parts with their own text, keeps moved groups nested as they were, except that a single chosen group's own frame becomes the new view, then its links, then the neighbors by ID only, then `%%@relay 1`, `%%@view <parent>.<id>` and any moved `%%@kind`. It is its own fence, one blank line after the parent's. `verify.ts` compiles and compares: every part of the original is in exactly one place with its label, shape, kind and link address; every link is inside, in the parent, or crossing at both levels with its label, style, ends and direction; every other view means what it did (`meaningOf`). A mismatch is `E_CONFLICT`, "Relay can’t move these parts without changing something else.", with the part or link that differs.
+- Entry points: only this function. The command, MCP and Playground call it in phase 3.
+- Invalid inputs: the refusals in the test cases. Codes: `E_REFERENCE` for something missing, `E_CONFLICT` for something in the way, `E_UNSUPPORTED` for a type or place it doesn't handle, `E_INPUT` for a malformed request. Each has the range of the exact token.
+- Mutations: a crossing link written inside its old group; the return link (Replay) dropped or turned round; an identical link merged although one has a label; the new part declared outside the group; verification skipped.
+- Decisions already made: the source's own text is moved, never rebuilt from the model, so shapes and comments on kept lines survive. A comment on a rewritten line is kept above it. No preview mode: the caller has both texts.
+- Out of scope: other diagram types, moving steps, undoing an extraction, choosing parts for the author.
+- Done when: `rr t --no-phases tests/extract.test.mjs tests/author.test.mjs` and `npm run check` pass.
+- Review: `lane`, a public function that rewrites an author's document.
+
+#### Lane b brief, phase 2
+
+- Goal: two small edits a person makes most: put a diagram inside a part, and change a part's name.
+- Interface: `addInside(document, part, { type, neighbors? })` with `type` one of flowchart, sequence, state, er, class, and `relabelPart(document, part, label)`, as in Contracts. `part` is a `PartName`.
+- Behavior: `addInside` writes a new fence one blank line after the last fence of the parent's own view (its fence), with the starter for the type, `%%@relay 1` and `%%@view <parent>.<part>`. Starters: `part[New part]`; `participant part as New part` and `<first neighbor>->>part: What happens first?` (`part->>part:` without a neighbor); `part : New state`; `part["New table"]`; `class part["New class"]`. If `part` is a neighbor's or the view's ID, use `part2` and so on. Flowcharts and sequences list neighbors by ID only, in source order; the default is every part linked to this one. Other types take none and refuse a non-empty list. `select` is the range of the starter's words in the new Markdown: "New part", "What happens first?" and so on. An unnamed parent gets `%%@relay 1` when it lacks it and `%%@view <name>`, with the name from its title in lower case with hyphens, or `system`, made unique in the document. `relabelPart` replaces the text of the label, or adds one where the part is first declared, spelled so the diagram's language reads back exactly the words asked for. It changes every restatement of the same part with the same old words in the run's other views. The result is compiled and compared with `meaningOf`: only those labels may differ.
+- Entry points: parts and groups for `relabelPart`; parts, groups and states that can hold a diagram for `addInside`. `src/markdown/views.mjs` has the rules for which can; use them through a compile and pass its diagnostic on.
+- Invalid inputs: an unknown part, a note, a start or end dot, a part with a diagram, a picture or plan, a quoted or listed or embedded parent, a label that is empty or longer than the type allows, a run with an error.
+- Mutations: the fence put at the end of the document instead of after the parent; neighbors written with labels; a label with `"` written raw; the copy in the other view left behind; an unrelated part with the same words renamed.
+- Decisions already made: the starter is a placeholder the author types over, and says nothing about the system.
+- Out of scope: changing shapes, kinds, links or IDs. `renamePart` does IDs.
+- Done when: `rr t --no-phases tests/add-inside.test.mjs tests/relabel.test.mjs tests/author.test.mjs` and `npm run check` pass.
+- Review: `lane`, public functions that rewrite an author's document.
+
+#### Lane c brief, phase 2
+
+- Goal: a reader follows a system one connection at a time and never loses the thread.
+- Interface: `trace(figure, map): { destroy(): void }` in `src/player/trace.ts`, loaded with `import('./trace.js')` from `staticMap` in `src/player/index.ts` for a flowchart without a story, the way `src/explorer/index.ts` loads `camera.js`. A failed download leaves the figure as it is today. `routes.ts` writes `data-from`, `data-to` and, when there is one, `data-label` on each flowchart `data-route` group of a figure with no story, escaped.
+- Behavior: the paragraph on following connections above is the rule. The region below the drawing is a labeled group with the part's name and two lists, From and To. A button reads "Ingress West · On failure", or only the name without a label. A link both ways is in both lists. A link that ends on a group names the group, and selecting it marks the group's parts. The unselected fade to 0.24, as `draw.ts` does for a step. Before anything is selected, one quiet button under a drawing with 8 links or more says "Follow a connection" and selects the first part in reading order that nothing leads to, or the first part. On a phone the selected part scrolls to the middle of the map in both directions, and focus stays on the control the reader used, or moves to the same-named place when that control goes. Reduced motion jumps instead of scrolling. A text says the selection to a screen reader once per move.
+- Entry points: a lone figure and a view in an explorer (it attaches and destroys the player at each visit); the wide and the compact drawing, which swap with the width; mode switches, which replace the figure; `drawsAll`, which must still accept the figure; print; `restore`.
+- Invalid inputs: a figure published before this change, without `data-from`: no tracing and no error. A route whose part isn't drawn is skipped.
+- Mutations: only the visible drawing of two updated, so a resize loses the selection; Escape clears but leaves the fade; a click on Explore also selects; `trace.ts` in the first download.
+- Decisions already made: no single-sided borders, no new colors, words in the page's own type. The style follows `controls.css`. The panel's height may change below the drawing and never moves the drawing.
+- Out of scope: figures with a story, sequences, states, tables, classes, tracing in exported SVG files, highlighting on hover.
+- Done when: `rr t --no-phases tests/trace.test.mjs tests/explorer.test.mjs tests/browser.test.mjs tests/interactive.test.mjs tests/large-graphs.test.mjs` and `npm run check` pass, and `node scripts/bundles.mjs` stays within its limits after a build. Look at `battle.md` at 1088 and 328 px in both modes and say what you saw.
+
 ### Phase 3: The agent and the person use the same tools
 
 Demo: an agent calls `extract_parts` over MCP and hands over a link. In `relay preview`, the person renames a part, adds a diagram inside another and moves two parts out, undoes one of them and saves.
@@ -201,6 +248,7 @@ The command gains `relay extract <file> <view> --parts a,b --id x --label "X"` a
 
 - Critique, 8 findings. Applied: skipped fences on `Publication`, one `chooseView`, the step that follows playback, a requested step on a kept figure, the undecided extraction cases, Explore and selection, the undo mechanism, restated names, `check-many`, review marks for phase 2 a and b and phase 3 a. Rejected: moving the command into phase 2, since it would need another lane's unfinished code; a separate review of the scaffold, since phase 1's review covers it before the tag.
 - Phase 2 lanes a and b and phase 3 lane a get `Review: lane` in their briefs: they add public functions, commands and tools.
+- 1a landed. Accepted: `selection.mjs` added to the lane so late settings name document lines; the geometry snapshot of the cyclic 23-part graph renewed; the platform example needs 824 px where it fitted 688 before, because its event queue now stays above the notifier.
 
 ## Follow-ups
 

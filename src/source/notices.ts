@@ -1,5 +1,6 @@
 /** Warnings that name lines, kept as places until those places are known in the Markdown. */
 import type { Diagnostic, Span } from '../contract.js'
+import { joined } from '../sentences.js'
 import { issue } from './diagnostic.mjs'
 
 /** One warning for every place in a graph with the same problem. */
@@ -13,8 +14,10 @@ export interface Notice {
 }
 
 /** Ends a sentence with its lines, as in "Relay leaves out the icons on lines 2, 4." */
-export const onLines = (words: string) => (lines: number[]) =>
-  words + ' on ' + (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ') + '.'
+export const onLines = (words: string, conjunction?: 'and') => (lines: number[]) => {
+  const list = conjunction ? joined(lines.map(String), conjunction) : lines.join(', ')
+  return words + ' on ' + (lines.length === 1 ? 'line ' : 'lines ') + list + '.'
+}
 
 /** Lists the lines after a sentence when there is more than one. */
 export const thenLines = (sentence: string) => (lines: number[]) =>

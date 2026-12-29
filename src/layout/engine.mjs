@@ -26,6 +26,7 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug, t
     'elk.layered.spacing.nodeNodeBetweenLayers': String(gap),
     'elk.layered.spacing.edgeNodeBetweenLayers': snug ? '12' : tight ? '16' : '20',
     'elk.layered.spacing.edgeEdgeBetweenLayers': lane,
+    'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     'elk.layered.crossingMinimization.forceNodeModelOrder': String(ordered),
     'elk.layered.crossingMinimization.greedySwitchHierarchical.type': 'TWO_SIDED',

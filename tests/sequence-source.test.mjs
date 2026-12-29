@@ -1,6 +1,7 @@
 /** Reading a Mermaid sequence diagram: what each line becomes, where it is, and what Relay refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from '@steamfield/relay'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
@@ -270,6 +271,28 @@ for (const [line, reason] of [
     assert.equal(row, 3)
     assert.ok(at && line.includes(at), at)
     assert.match(message + ' ' + repair, reason)
+  })
+
+const lateSettings = header + relay + 'a->>b: Hi\n%%@kind a client\n%%@step reply "Reply"\n%%@poster reply'
+
+test('a bare sequence names only the late settings and points at the first', async () => {
+  const { diagnostics } = await compile(lateSettings)
+  assert.equal(diagnostics.length, 1)
+  const [{ message, range, repair }] = diagnostics
+  assert.equal(textAt(lateSettings, range), '%%@kind a client')
+  assert.match(message, /lines 4 and 6/)
+  assert.match(repair, /right after %%@relay 1, before the first message/)
+})
+
+for (const [where, prefix] of [['after prose', ''], ['in a quote', '> ']])
+  test('late settings use document lines ' + where, () => {
+    const markdown = 'An exchange\n\n' + fence(lateSettings).replace(/^.+/gm, (line) => prefix + line)
+    const { diagnostics } = document(markdown)
+    assert.equal(diagnostics.length, 1)
+    const [{ message, range }] = diagnostics
+    assert.equal(textAt(markdown, range), '%%@kind a client')
+    assert.equal(range.line, 7)
+    assert.match(message, /lines 7 and 9/)
   })
 
 for (const [what, body, late, line] of [

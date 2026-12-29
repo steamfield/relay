@@ -1,4 +1,5 @@
 /** Apply the host's ownership policy before surfacing graph diagnostics. */
+import { onLines } from './notices.js'
 import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
@@ -52,7 +53,10 @@ function titledByParent(view) {
 }
 
 function scannerIssue(block, diagnostic) {
-  const { range, message, code, repair, related } = diagnostic
+  const { range, places, code, repair, related } = diagnostic
+  const message = places
+    ? onLines(diagnostic.message, 'and')(places.map((place) => block.locate(place).line))
+    : diagnostic.message
   const location = block.locate(range)
   const problem = issue(code, message, repair, location, related && block.locate(related))
   if (message.startsWith('Unclosed block:') && message.includes('`mermaid '))
