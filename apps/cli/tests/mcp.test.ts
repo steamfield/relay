@@ -89,12 +89,14 @@ const paste = "To open it, paste the Markdown into Playground.";
 const image = { type: "image", data: "iVBORw==", mimeType: "image/png" };
 const words = (text: string) => ({ type: "text", text });
 
-test("the server describes four read-only tools", async () => {
+test("the server describes six read-only tools", async () => {
   const { client } = await connect();
   const { tools } = await client.listTools();
   expect(tools.map(({ name }) => name).sort()).toEqual([
+    "add_diagram_inside",
     "check_diagram",
     "draw_diagram",
+    "extract_parts",
     "read_guide",
     "rename_part",
   ]);

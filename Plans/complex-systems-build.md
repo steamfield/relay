@@ -174,6 +174,7 @@ Every lane may add cases to the test files it owns and must keep the ones that a
 ### Phase 2: Split a system safely, and follow a connection through it
 
 Scaffold: e48318ee231c88a1694105f209958932192e9521
+Tag: complex-systems-build-phase-2
 
 Demo: from a script, `extractParts` moves Shipping, Retry queue and Dead letters of `dense.md` into Dispatch with all boundary links. On a page, select Global traffic manager in `battle.md` and walk to West.
 Depends on: phase 1
@@ -272,6 +273,7 @@ Test cases:
 - Source: each edit is one replacement of the span that changed, made with `document.execCommand('insertText')` so one Undo takes it back, then the usual `change()`. The textarea has to be focused and displayed for that, so when the source is hidden show it for the moment of the edit and put pane, scroll and focus back. If the browser refuses, use `setRangeText`. Line endings go through `preserveLines`. A bare graph stays bare after Rename and becomes fenced Markdown after Add and Move, because it then has two diagrams.
 - Entry points: `finish`, `selected`, `relay-change`, `start`, `restore`, `replace` from disk in `relay preview`, theme and mode redraws, `destroy`. `relay preview` has the panel too, and its Save becomes enabled.
 - Invalid inputs: an empty name, a name another part has (allowed), a part of a view in a quote or list (refused by the library), no part ticked.
+- Following connections: a click on a part of a still flowchart already selects it there and opens the list of its links (`src/player/trace.ts`). Leave that as it is. The panel only listens, so both show the same part.
 - Mutations: `value =` in place of `insertText`; the panel left on the view before; the edit made on the text before the last keystroke; the ID not made unique.
 - Decisions already made: no dragging, no drawing of links, no editing of IDs, no outline of the document. The panel is hidden while one view is edited alone. No single-sided borders, no new colors. The controls are the ones Playground has.
 - Out of scope: `src/`, the landing page, keyboard shortcuts.
