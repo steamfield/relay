@@ -4,7 +4,7 @@ import { compileDocument, type Block, type Document } from '../markdown/index.js
 import { neighborsOf, partsWithin } from '../groups.js'
 import { shareParts } from '../parts.js'
 import { join, spelledPath } from '../paths.js'
-import type { ParsedView } from '../source/index.js'
+import { parse, type ParsedView } from '../source/index.js'
 import { applyEdits, errorsIn, errorsInRun, type Edit, type Edited } from './edits.js'
 import type { PartName } from './mentions.js'
 
@@ -30,7 +30,7 @@ function freeName(base: string, taken: Set<string>) {
 
 function neighborsFor(parent: ParsedView, id: string, { type, neighbors }: Inside): Result<string[]> {
   const range = parent.fence
-  if (neighbors !== undefined && !Array.isArray(neighbors))
+  if (neighbors !== undefined && (!Array.isArray(neighbors) || neighbors.some((id) => typeof id !== 'string')))
     return failure('E_INPUT', 'Expected a list of neighbors.', 'Pass an array of IDs.', { range })
   if (!['flowchart', 'sequence'].includes(type) || !shareParts(parent.type ?? 'flowchart', type))
     return neighbors?.length
@@ -39,12 +39,17 @@ function neighborsFor(parent: ParsedView, id: string, { type, neighbors }: Insid
   const linked = neighborsOf(parent, id)
   for (const name of neighbors ?? [])
     if (!linked.has(name))
-      return failure('E_REFERENCE', 'That neighbor has no link to this part.', 'Choose a linked part.', { range })
+      return failure('E_REFERENCE', `Neighbor ${name} has no link to ${id}.`, 'Choose a linked part.', { range })
   const chosen = neighbors ? new Set(neighbors) : linked
   return success([...parent.nodes, ...parent.groups]
     .filter((item) => chosen.has(item.id))
     .sort((a, b) => a.range.start - b.range.start)
     .map((item) => item.id))
+}
+
+function canSend(id: string) {
+  const message = parse('sequenceDiagram\n' + id + '->>part: Hi')
+  return message.ok && message.value.edges[0]?.from === id
 }
 
 function starter(type: Inside['type'], id: string, neighbors: string[]) {
@@ -58,7 +63,7 @@ function starter(type: Inside['type'], id: string, neighbors: string[]) {
           'sequenceDiagram',
           ...neighbors.map((name) => 'participant ' + name),
           'participant ' + id + ' as New part',
-          (neighbors[0] ?? id) + '->>' + id + ': What happens first?',
+          (neighbors.find(canSend) ?? id) + '->>' + id + ': What happens first?',
         ],
       }
     case 'state':
@@ -116,11 +121,13 @@ function writeView(
 
 /** Puts a new view inside a part that has none, right after the diagram the part is in. */
 export function addInside(document: Document, part: PartName, inside: Inside): Result<AddedView> {
-  const run = document.roots[part?.root]
+  if (typeof part?.id !== 'string' || typeof part.view !== 'string')
+    return failure('E_INPUT', 'Expected the name of a part.', 'Pass a run index, a view path and an ID.')
+  const run = document.roots[part.root]
   const parent = run?.views.find(({ path }) => path === part.view)
   const target = parent && [...parent.nodes, ...parent.groups].find(({ id }) => id === part.id)
   if (!parent || !target)
-    return failure('E_REFERENCE', 'This part is missing.', 'Choose a part in the parent diagram.', {
+    return failure('E_REFERENCE', `There is no part ${part.id} in ${part.view}.`, 'Choose a part in the parent diagram.', {
       range: parent?.fence ?? run?.views[0].fence,
     })
   const range = target.range

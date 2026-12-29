@@ -91,3 +91,23 @@ for (const [what, markdown, id, inside, code] of [
     assert.equal(result.diagnostics[0].code, code)
     assert.ok(result.diagnostics[0].repair)
   })
+
+test('a sequence keeps keyword neighbors and starts with the first usable sender', () => {
+  for (const id of ['note', 'loop', 'actor', 'participant', 'create', 'over', 'opt', 'box', 'autonumber']) {
+    const { markdown } = value(add(shop.replace('web[Website]', id), 'api', { type: 'sequence' }))
+    const view = inner(markdown)
+    assert.deepEqual(view.nodes.map((node) => node.id), [id, 'db', 'part'])
+    assert.equal(view.edges[0].from, 'db')
+  }
+})
+
+test('the starter sends to itself when no neighbor can start a message', () => {
+  const source = shop.replace('web[Website]', 'note')
+  const { markdown } = value(add(source, 'api', { type: 'sequence', neighbors: ['note'] }))
+  assert.equal(inner(markdown).edges[0].from, 'part')
+})
+
+test('a refusal identifies the missing part or neighbor', () => {
+  assert.equal(add(shop, 'nope', { type: 'state' }).diagnostics[0].message, 'There is no part nope in shop.')
+  assert.match(add(shop, 'api', { type: 'sequence', neighbors: ['log'] }).diagnostics[0].message, /log/)
+})

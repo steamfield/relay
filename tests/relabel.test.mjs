@@ -60,3 +60,49 @@ for (const [what, id, label, code] of [
     assert.equal(result.ok, false)
     assert.equal(result.diagnostics[0].code, code)
   })
+
+const named = (header, ...lines) => fence(header, ...lines, '%%@relay 1', '%%@view shop "Shop"')
+const sequence = (...lines) => fence('sequenceDiagram', '%%@relay 1', '%%@view shop "Shop"', ...lines)
+
+for (const [type, source] of [
+  ['flowchart', flow('a[Old] --> b')],
+  ['sequence', sequence('participant a as Old', 'a->>b: Hi')],
+  ['state', named('stateDiagram-v2', 'a : Old', 'a --> b')],
+  ['ER', named('erDiagram', 'a["Old"]')],
+  ['class', named('classDiagram', 'class a["Old"]')],
+])
+  test('punctuation and line breaks read back in ' + type + ' names', () => {
+    for (const label of ['Pay; ship', '50%', 'Say "hi"', 'Jobs [all] (now)', 'Order #42', 'Ship it 🚚',
+      'Two\nlines', '100% & <more>']) {
+      const { markdown } = value(relabel(source, 'a', label))
+      assert.equal(labels(markdown)[0].a, label)
+    }
+  })
+
+for (const [what, source, id, expected = 'Big client'] of [
+  ['the first table in a relationship', named('erDiagram', 'CUST ||--o{ ORD : places'), 'CUST'],
+  ['the second table in a relationship', named('erDiagram', 'CUST ||--o{ ORD : places'), 'ORD'],
+  ['a table with fields after its relationship', named('erDiagram', 'CUST ||--o{ ORD : places',
+    'CUST {', 'int id PK', '}'), 'CUST'],
+  ['a table with an unquoted alias', named('erDiagram', 'p[Person] {', 'int id PK', '}'), 'p'],
+  ['a shape with settings', flow('a@{ shape: rect } --> b'), 'a'],
+  ['a participant with settings', sequence('participant a@{ "type": "database" }', 'a->>b: Hi'), 'a'],
+  ['a generic class', named('classDiagram', 'class List~T~'), 'List', 'Big client<T>'],
+  ['a generic class with a label', named('classDiagram', 'class List~T~["Old"]'), 'List', 'Big client<T>'],
+])
+  test('a new name keeps the meaning of ' + what, () => {
+    const { markdown } = value(relabel(source, id, 'Big client'))
+    assert.deepEqual(labels(markdown), [{ ...labels(source)[0], [id]: expected }])
+    assert.deepEqual(errorsOf(markdown), [])
+  })
+
+test('a missing part names the ID and view in the refusal', () => {
+  assert.equal(relabel(flow('a --> b'), 'nope', 'New').diagnostics[0].message, 'There is no part nope in shop.')
+})
+
+test('naming a state keeps both lines of its description', () => {
+  const source = named('stateDiagram-v2', 'a : First', 'a : Second', 'a --> b')
+  const { markdown } = value(relabel(source, 'a', 'New name'))
+  const [state] = compiled(markdown).roots[0].views[0].nodes
+  assert.deepEqual([state.label, state.subtitle], ['New name', 'First Second'])
+})
