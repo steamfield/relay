@@ -237,6 +237,7 @@ Test cases:
 ### Phase 3: The agent and the person use the same tools
 
 Scaffold: 71302e721b49c376d059ffa20f0e60e4a951b231
+Tag: complex-systems-build-phase-3
 
 Demo: an agent calls `extract_parts` over MCP and hands over a link. In `relay preview`, the person renames a part, adds a diagram inside another and moves two parts out, undoes one of them and saves.
 Depends on: phase 2
