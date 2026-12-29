@@ -77,7 +77,7 @@ Phase 1, implemented in the scaffold because two lanes call each:
 
 Phase 2 (scaffolded when it starts):
 
-    src/author/edits.ts          Edit, Edited { markdown, edits }, applyEdits. Moved out of rename.ts
+    src/author/edits.ts          Edit, Edited { markdown, edits }, applyEdits, fencesOf, errorsIn, errorsInRun. Moved out of rename.ts
     src/author/extract/index.ts  extractParts(document, { root, view, parts, into: { id, label } }): Result<Extraction>
     src/author/extract/plan.ts   decides what moves, what crosses and what is refused. Pure
     src/author/extract/write.ts  writes the parent's edits and the new fence from the source's own text
@@ -98,6 +98,7 @@ Phase 2 (scaffolded when it starts):
 ### Phase 1: What you see is what you share (MVP)
 
 Scaffold: dd535ef62972aa49454d9b17181de4334a88cdc2
+Tag: complex-systems-build-phase-1
 
 Demo: `relay link rollout.md --view commerce --step paid`, open it, and Playground is paused on Paid. Follow the plan's first task and choose Edit this view: the ER diagram opens. `relay check mixed.md` lists the two skipped fences. `battle.md` draws Clients at the top.
 
@@ -172,6 +173,8 @@ Every lane may add cases to the test files it owns and must keep the ones that a
 
 ### Phase 2: Split a system safely, and follow a connection through it
 
+Scaffold: e48318ee231c88a1694105f209958932192e9521
+
 Demo: from a script, `extractParts` moves Shipping, Retry queue and Dead letters of `dense.md` into Dispatch with all boundary links. On a page, select Global traffic manager in `battle.md` and walk to West.
 Depends on: phase 1
 
@@ -181,9 +184,9 @@ Following connections: a click, tap or Enter on a part of a still flowchart keep
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/extract/ | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | pending | | extract tests pass |
-| b | M | src/author/add-inside.ts, src/author/relabel.ts | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | pending | | its tests pass |
-| c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, scripts/bundles.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | pending | | its tests and bundle limits pass |
+| a | M | src/author/extract/ | contracts, src/author/rename.ts, src/source/mermaid/flowchart.ts | tests/extract.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2a | extract tests pass |
+| b | M | src/author/add-inside.ts, src/author/relabel.ts | contracts, src/author/rename.ts | tests/add-inside.test.mjs, tests/relabel.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2b | its tests pass |
+| c | M | src/player/trace.ts, src/player/trace.css, src/player/index.ts, src/player/player.css, src/render/routes.ts, scripts/bundles.mjs | contracts, src/explorer/targets.ts | tests/trace.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-2c | its tests and bundle limits pass |
 
 Test cases:
 - extract: `dense.md`, Shipping, Retry queue and Dead letters into Dispatch: the overview has Dispatch in Background work with the four crossing links in their directions and labels, the inside has the retry loop, every untouched line is byte for byte the same, and both compile without a new finding. A whole group. A chain with `&` that mixes moved and unmoved parts. Parts from two groups. A labeled parallel link stays, two identical unlabeled ones merge and are reported, solid and dotted stay two. `%%@kind` moves. CRLF, quoted IDs, labels with quotes and brackets. An unnamed parent among other fences. Another diagram right after the parent stays its own.
@@ -222,7 +225,7 @@ Test cases:
 
 - Goal: a reader follows a system one connection at a time and never loses the thread.
 - Interface: `trace(figure, map): { destroy(): void }` in `src/player/trace.ts`, loaded with `import('./trace.js')` from `staticMap` in `src/player/index.ts` for a flowchart without a story, the way `src/explorer/index.ts` loads `camera.js`. A failed download leaves the figure as it is today. `routes.ts` writes `data-from`, `data-to` and, when there is one, `data-label` on each flowchart `data-route` group of a figure with no story, escaped.
-- Behavior: the paragraph on following connections above is the rule. The region below the drawing is a labeled group with the part's name and two lists, From and To. A button reads "Ingress West · On failure", or only the name without a label. A link both ways is in both lists. A link that ends on a group names the group, and selecting it marks the group's parts. The unselected fade to 0.24, as `draw.ts` does for a step. Before anything is selected, one quiet button under a drawing with 8 links or more says "Follow a connection" and selects the first part in reading order that nothing leads to, or the first part. On a phone the selected part scrolls to the middle of the map in both directions, and focus stays on the control the reader used, or moves to the same-named place when that control goes. Reduced motion jumps instead of scrolling. A text says the selection to a screen reader once per move.
+- Behavior: the paragraph on following connections above is the rule. The region below the drawing is a labeled group with the part's name and two lists, From and To. A button reads "Ingress West · On failure", or only the name without a label. A link both ways is in both lists. A link that ends on a group names the group, and selecting it marks the group's parts. The unselected fade to 0.24, as `draw.ts` does for a step. Before anything is selected, one quiet button under a drawing with 8 links or more says "Follow a connection" and selects the first part in reading order that nothing leads to, or the first part. On a phone the selected part scrolls to the middle of the map in both directions, and focus stays on the control the reader used, or moves to the same-named place when that control goes. Reduced motion jumps instead of scrolling. A text says the selection to a screen reader once per move. The tests hold the names: a group called by the part's name, lists called From and To, a side without links left out, and `aria-current` on the button that leads back along the last hop. The scaffold already joins `trace.css` into `interactive.css`.
 - Entry points: a lone figure and a view in an explorer (it attaches and destroys the player at each visit); the wide and the compact drawing, which swap with the width; mode switches, which replace the figure; `drawsAll`, which must still accept the figure; print; `restore`.
 - Invalid inputs: a figure published before this change, without `data-from`: no tracing and no error. A route whose part isn't drawn is skipped.
 - Mutations: only the visible drawing of two updated, so a resize loses the selection; Escape clears but leaves the fade; a click on Explore also selects; `trace.ts` in the first download.
