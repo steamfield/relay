@@ -13,12 +13,12 @@ import { document, value } from './fixtures.mjs'
 // the place where a phone opens the drawing without a script, and when a loop began to run back up to its entry. All were recorded again when `data-theme` became
 // `data-mode`, and again when a theme's print began to write the outlines, which only changed the spaces between
 // attributes and their order. The shop's was recorded once more when the place of a state's choice moved to a group
-// around it, and when a waiting label got room for the widest system font. When a change to the page is meant, look at the drawings first, then record the new hash.
+// around it, and when a waiting label got room for the widest system font, and when still flowcharts began to carry what a reader follows from part to part. When a change to the page is meant, look at the drawings first, then record the new hash.
 const pages = {
-  'Examples/shop': 'a6cfd5d65860b1cd6c74ef81d9ebf6a5cc23e415813b6e50028178567aa2ec23',
-  'Examples/platform': 'f7e762e740eb65c05d9681ea6f779d14936f474ba7d208148fee5d596b53d194',
-  'Examples/relay-walkthrough': '2a00c0593f511e00f5c6fe6b17631b7084f9aaa370c28e57eccbec958d5d5c37',
-  'apps/landing/src/diagrams/shop': 'b2d927a8647fa2fc869b3d3d3fb92f542b50cd700b4e636e6f1e703897ee7fd7',
+  'Examples/shop': '8dd54ad6c7c2947482bc67d503f7bcb0df1df9cd2acba87e8a75de4e73b18979',
+  'Examples/platform': '344ec46ef0821594c4cc07e243ce61aac18aa82c9b8ab8f799d14dc2ca76b0f5',
+  'Examples/relay-walkthrough': '50ad5562cc42251c8b97c4b8ea9e7db4ab3f0d9ace7cc8604bac862fe3027b86',
+  'apps/landing/src/diagrams/shop': 'f770ee003dad237b33beff82fc709cb974884e06f9de64664cd828f142932a1a',
   'apps/landing/src/diagrams/checkout': 'ac18b82d980b9d16b210196075b4222b58143eda74fc64f80ab2c67587c7e280',
 }
 
