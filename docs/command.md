@@ -201,7 +201,7 @@ npx -y @steamfield/relay add parcels.md parcels.van --type sequence
 ```
 
 ```text
-Added parcels.van on line 23. Replace “What happens first?” on line 29.
+Added parcels.van on line 14. Replace “What happens first?” on line 21.
 ```
 
 A flowchart and a sequence start with the parts it's linked to. Name the ones you want with `--neighbors shop`, or leave them all out with `--neighbors none`.
