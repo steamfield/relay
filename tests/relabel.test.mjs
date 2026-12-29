@@ -117,3 +117,11 @@ test('an error in the diagram is what the refusal says', () => {
   const { diagnostics: [problem] } = relabel(flow('a --> b', 'c -->'), 'b', 'Bank')
   assert.deepEqual([problem.code, problem.range.line], ['E_SYNTAX', 4])
 })
+
+test('ordinary words stay without quotes, also the ones Mermaid uses itself', () => {
+  for (const name of ['Order desk', 'end', 'graph', 'Zürich 2', 'default']) {
+    const { markdown } = value(relabel(flow('a[Old] --> b[Bank]'), 'a', name))
+    assert.ok(markdown.includes('a[' + name + '] --> b[Bank]'), markdown)
+    assert.equal(labels(markdown)[0].a, name)
+  }
+})

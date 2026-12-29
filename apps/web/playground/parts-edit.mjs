@@ -1,6 +1,6 @@
 /** Translate a choice in the drawing into one replacement in the source editor. */
 import { addInside, extractParts, relabelPart } from '@steamfield/relay/author'
-import { applyEdits, freeName } from '../../../dist/author/edits.js'
+import { freeName } from '../../../dist/author/edits.js'
 import { isKeyword } from '../../../dist/source/names.mjs'
 import { refusal } from '../../../dist/source/mermaid/ids.js'
 import { changedSpan, normalize } from './source.mjs'
@@ -25,21 +25,10 @@ function newId(view, label) {
   return freeName(base, taken)
 }
 
-// Keep a plain bracketed word plain. The author tool quotes even a single word.
-function rename(doc, part, label) {
-  const edit = relabelPart(doc, part, label)
-  if (!edit.ok || !/^[a-zA-Z0-9]+$/.test(label)) return edit
-  const edits = edit.value.edits.map(({ text, range }) => {
-    const bracketed = doc.markdown[range.start - 1] === '[' && doc.markdown[range.end] === ']'
-    return { range, text: bracketed && text === '"' + label + '"' ? label : text }
-  })
-  return { ok: true, value: { edits, markdown: applyEdits(doc.markdown, edits) } }
-}
-
 /** Apply the selected tool to the revision that supplied the parts. */
 export function editParts({ doc, root, view }, { action, id, label, type, parts }) {
   const part = { root, view: view.path, id }
-  if (action === 'rename') return rename(doc, part, label)
+  if (action === 'rename') return relabelPart(doc, part, label)
   if (action === 'add') return addInside(doc, part, { type })
   const into = { id: newId(view, label), label }
   return extractParts(doc, { root, view: view.path, parts, into })
