@@ -1,8 +1,7 @@
-/** Shows Mermaid's drawing, then turns it into Relay's once by itself. */
+/** On wide screens the comparison plays once. The switch works at every width. */
 import { createDemo, type Demo } from "../../demo/run";
 import { visibleDrawing } from "../../diagrams/drawing";
 import { find } from "../../dom/find";
-import { prefersReducedMotion } from "../../dom/reduced-motion";
 import { type MotionTools, withMotion } from "../../motion/tools";
 import { startFolding } from "./fold";
 import { createMorph, type Morph } from "./morph";
@@ -60,7 +59,14 @@ export function startCompare(): void {
     };
   }
 
-  drawings.show(prefersReducedMotion() ? "relay" : "mermaid");
+  // Keep the first drawing the stylesheet chose. On a phone Mermaid would fill only
+  // the top of the space Relay needs, so the switch alone starts the movement.
+  if (getComputedStyle(find(stage, "[data-sheet]")).visibility === "visible") {
+    drawings.show("mermaid");
+  } else {
+    drawings.show("relay");
+    demo.stop();
+  }
   withMotion("the comparison", setUp, () => {
     // A reader who chose a drawing before the animations failed to load keeps it.
     if (demo.status() === "waiting") drawings.show("relay");

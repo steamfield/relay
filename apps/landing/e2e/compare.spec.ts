@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import { jumpTo } from "./support/diagram";
 import { footerTop, heightSettles, roomBelow } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 type Drawing = "mermaid" | "relay";
@@ -67,7 +68,24 @@ function places(page: Page, drawing: Drawing): Promise<number[][]> {
   }, drawing);
 }
 
-test("goes from Mermaid's drawing to Relay's by itself", async ({ page }) => {
+test("on a phone the full comparison drawing shows before scripts arrive and stays in place", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Wide drawings share a height.");
+  const scripts = await holdFiles(page, "**/_astro/*.js");
+  await page.goto("/", { waitUntil: "commit" });
+  await page.waitForFunction(() => document.readyState !== "loading");
+  const drawing = readable.relay(page).locator("svg:visible");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await drawing.isVisible()).toBe(true);
+  const height = await drawing.evaluate((svg) => svg.getBoundingClientRect().height);
+  scripts.release();
+  await expectOnly(page, "relay");
+  expect(await drawing.evaluate((svg) => svg.getBoundingClientRect().height)).toBe(height);
+});
+
+test("goes from Mermaid's drawing to Relay's by itself", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/");
   await expectOnly(page, "mermaid");
   await jumpTo(demo(page));
@@ -75,14 +93,30 @@ test("goes from Mermaid's drawing to Relay's by itself", async ({ page }) => {
   await expectOnly(page, "relay");
 });
 
+/** On a phone the reader starts the comparison. On desktop it plays once on its own. */
+async function startComparison(page: Page, phone: boolean) {
+  await page.goto("/");
+  await expectOnly(page, phone ? "relay" : "mermaid");
+  const relay = await places(page, "relay");
+  if (phone) {
+    await expect(
+      page.locator("[data-tour]").getByRole("button", { name: "Watch again" }),
+    ).toBeVisible();
+    await choice(page, "Mermaid").check();
+    await expectOnly(page, "mermaid");
+  }
+  const drawn = { mermaid: await places(page, "mermaid"), relay };
+  await jumpTo(demo(page));
+  if (phone) await choice(page, "Relay").check();
+  await expectMoving(page);
+  return drawn;
+}
+
 test("the switch turns the parts around while they move, and every part ends in its place", async ({
   page,
+  isMobile,
 }) => {
-  await page.goto("/");
-  await expectOnly(page, "mermaid");
-  const drawn = { mermaid: await places(page, "mermaid"), relay: await places(page, "relay") };
-  await jumpTo(demo(page));
-  await expectMoving(page);
+  const drawn = await startComparison(page, isMobile);
 
   await choice(page, "Mermaid").check();
   await expectOnly(page, "mermaid");
@@ -161,11 +195,7 @@ test.describe("with reduced motion", () => {
 test("a sequence chosen while the parts move leaves them arrived, and moves nothing on a wide page", async ({
   page,
 }, { project }) => {
-  await page.goto("/");
-  await expectOnly(page, "mermaid");
-  const drawn = await places(page, "relay");
-  await jumpTo(demo(page));
-  await expectMoving(page);
+  const { relay: drawn } = await startComparison(page, project.name === "phone");
   // Read in the same task as the press, before the parts could arrive by themselves.
   const stillMoving = await demo(page)
     .getByRole("radio", { name: "Sequence" })
@@ -207,6 +237,7 @@ test("a sequence chosen while Mermaid’s drawing shows by itself leaves no empt
 }, { project }) => {
   test.skip(project.name === "desktop", "On a wide page the drawings share their room.");
   await page.goto("/");
+  await choice(page, "Mermaid").check();
   await expectOnly(page, "mermaid");
   await demo(page).getByRole("radio", { name: "Sequence" }).check();
   const payment = page.getByRole("img", { name: /^Mermaid’s drawing of the payment/ });

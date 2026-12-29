@@ -26,7 +26,13 @@ import {
   shop,
   start,
 } from "./support/examples";
-import { footerTop, heightSettles, watchPlayButton, watchShift } from "./support/measure";
+import {
+  footerTop,
+  heightSettles,
+  roomBelow,
+  watchPlayButton,
+  watchShift,
+} from "./support/measure";
 import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
@@ -79,6 +85,20 @@ test("the hero's drawing shows before any script arrives", async ({ page }) => {
   await expect(drawing).toHaveCount(1);
   await expect(drawing.locator('[data-node="orders"]')).toBeInViewport();
   await expect(drawing).toHaveCSS("opacity", "1", { timeout: 1000 });
+});
+
+test("on a phone the hero leaves no empty space below Payments", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Wide views share a height.");
+  const animations = await holdFiles(page, /\/_astro\/gsap[^/]*\.js$/);
+  await page.goto("/");
+  const diagram = hero(page);
+  await diagram.getByRole("button", { name: "Explore Payments" }).first().click();
+  await expect(viewTitle(diagram)).toHaveText("Payments");
+  animations.release();
+  await expect(diagram.locator(".relay-camera")).toHaveCount(0);
+  const walkthrough = diagram.locator("details:visible");
+  await expect(walkthrough).toBeVisible();
+  expect(await roomBelow(walkthrough, diagram)).toBeLessThan(64);
 });
 
 test.describe("on any screen", { tag: "@desktop" }, () => {

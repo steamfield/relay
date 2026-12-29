@@ -23,14 +23,22 @@
 @custom-variant scripted (.js &);
 /* The comparison shows Mermaid's drawing: chosen, on its way in or out, or about to be. */
 @custom-variant mermaid-shown {
-  :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
+  @media (width >= 56.5rem) {
+    :root[data-motion-ready] [data-compare]:not([data-drawing]) & {
+      @slot;
+    }
+  }
   [data-compare]:is([data-moving], [data-drawing="mermaid"]) & {
     @slot;
   }
 }
 /* It shows only Mermaid's, so Relay's is out of sight. */
 @custom-variant relay-hidden {
-  :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
+  @media (width >= 56.5rem) {
+    :root[data-motion-ready] [data-compare]:not([data-drawing]) & {
+      @slot;
+    }
+  }
   [data-compare][data-drawing="mermaid"]:not([data-moving]) & {
     @slot;
   }
@@ -38,7 +46,7 @@
 /* On a narrow screen the reader chose Mermaid's drawing, so the taller one of Relay's keeps no room. */
 @custom-variant relay-aside {
   @media (width < 56.5rem) {
-    [data-compare][data-taken][data-drawing="mermaid"]:not([data-moving]) & {
+    [data-compare][data-drawing="mermaid"]:not([data-moving]) & {
       @slot;
     }
   }

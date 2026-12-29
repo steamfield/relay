@@ -15,8 +15,7 @@ export type DrawingSwitch = {
 };
 
 /**
- * Connects the switches in `section`, which shows Relay's drawing until told otherwise. The section gets
- * `data-taken` when the reader uses either switch.
+ * Connects the switches in `section`, which shows Relay's drawing until told otherwise.
  *
  * @param onExample Called with the example on show, at once and after every change.
  */
@@ -47,7 +46,6 @@ export function createSwitch(
 
   for (const choice of choices)
     choice.addEventListener("change", () => show(choice.value === "mermaid" ? "mermaid" : "relay"));
-  section.addEventListener("change", () => section.toggleAttribute("data-taken", true));
   control.classList.remove("invisible");
   followSwitch(section, "compare-example", (value) => {
     example = value;

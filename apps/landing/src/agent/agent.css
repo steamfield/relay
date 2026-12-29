@@ -117,6 +117,15 @@
     }
   }
 
+  /* In the landing page's stacked layout the first drawing has no player. Release both
+     the space held before scripts arrive and the measured space for later revisions. */
+  @media (width < 80rem) {
+    .agent-session-wide .agent-drawing:has([data-agent-live] > figure),
+    .agent-session-wide [data-agent-live]:has(> figure) {
+      min-height: 0 !important;
+    }
+  }
+
   /* Beside the drawing the transcript is as tall as it is. */
   @media (width >= 80rem) {
     .agent-session-wide {
