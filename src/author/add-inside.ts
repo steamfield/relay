@@ -5,7 +5,7 @@ import { neighborsOf, partsWithin } from '../groups.js'
 import { shareParts } from '../parts.js'
 import { join, spelledPath } from '../paths.js'
 import { parse, type ParsedView } from '../source/index.js'
-import { applyEdits, errorsIn, errorsInRun, type Edit, type Edited } from './edits.js'
+import { applyEdits, errorsIn, errorsInRun, freeName, rootName, type Edit, type Edited } from './edits.js'
 import type { PartName } from './mentions.js'
 
 /** What kind of diagram to put inside a part. */
@@ -20,12 +20,6 @@ export interface AddedView extends Edited {
   view: string
   /** The starter's words in the new Markdown, for an author to type over. */
   select: Span
-}
-
-function freeName(base: string, taken: Set<string>) {
-  let name = base
-  for (let n = 2; taken.has(name); n++) name = base + n
-  return name
 }
 
 function neighborsFor(parent: ParsedView, id: string, { type, neighbors }: Inside): Result<string[]> {
@@ -92,10 +86,8 @@ function writeView(
 ): AddedView {
   const eol = block.mapping[0].eol
   const edits: Edit[] = []
-  let path = parent.path
+  const path = rootName(document, parent)
   if (!parent.pathRange) {
-    const slug = parent.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    path = freeName(slug || 'system', new Set(document.roots.map((root) => root.path)))
     const marker = block.mapping.find((row) => /^[ \t]*%%@relay\s/.test(document.markdown.slice(row.start, row.end)))
     const first = parent.edges[0]?.range.line
     const before = parent.type === 'sequence' && block.mapping.find((row) => row.line === first - 1)

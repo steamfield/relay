@@ -1,6 +1,7 @@
 /** What every edit of a document shares: its result, how it's applied, and the errors that have to be fixed first. */
 import type { Span } from '../contract.js'
 import type { Block, Document, Root } from '../markdown/index.js'
+import type { ParsedView } from '../source/index.js'
 import { outerSource } from '../source/mermaid/embeds.js'
 import { namesRun } from './changes.js'
 
@@ -63,4 +64,19 @@ export function errorsInRun(document: Document, run: Root) {
     const errors = errorsIn(document, block)
     return errors.length && (fences.has(block) || namesRun(block.body, run)) ? errors : []
   })
+}
+
+/** Returns the name, with the first free number after it when it's taken. */
+export function freeName(base: string, taken: Set<string>) {
+  let name = base
+  for (let n = 2; taken.has(name); n++) name = base + n
+  return name
+}
+
+/** Returns the path of a diagram that starts a run. An unnamed one gets a free name from its title, or `system`. */
+export function rootName(document: Document, view: ParsedView) {
+  if (view.pathRange) return view.path
+  const taken = new Set(document.roots.map(({ path }) => path))
+  const base = view.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system'
+  return freeName(base, taken)
 }

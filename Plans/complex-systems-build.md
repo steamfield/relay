@@ -287,6 +287,9 @@ Test cases:
 - 1c landed. Accepted: while one view is edited alone, export and copy follow the diagram in sight instead of staying on the edited one; an unnamed diagram with nothing left out keeps the old copy notice.
 - 1b landed. Accepted: before a story's first step finishes, `current().step` is undefined, also when the reader chose a later one first. 1d landed after its review, 5 findings, all applied: skipped fences past the limit of 50, the stale sample output, the reason for a missing link, `drawn` split from `draw`, one `skippedLine`.
 - Phase 1 review, 4 findings, all applied: a story that plays on no longer becomes the current diagram; VS Code's Markdown preview and its export stopped reading a playing step as a chosen one (`detail.alone` marks a one-step run); `reader.update` takes a step without a view. The gate also asked for: `skippedIn` through `publish/checks` for the reader, the platform page's hash, sample output in two docs, and lines instead of the first match for two diagrams of one name.
+- 2026-12-29: Lane 2a's review found 4 problems to fix (a stray box when a moved group had a link to it, a group's direction lost, a comment in a rewritten chain deleted, no test for the check before returning) and lane 2b's found 2 (ER tables and `@{…}` parts). All fixed before landing, with the follow-ups they listed.
+- 2026-12-29: The selected part's connections sit in a panel at the bottom of the window. The first version capped the map's height instead, which put a scrolling box inside a scrolling page.
+- 2026-12-29: Extracting parts and adding a diagram inside one name an unnamed parent by the same rule, `rootName` in `src/author/edits.ts`.
 
 ## Follow-ups
 

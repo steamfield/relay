@@ -10,7 +10,7 @@ import { statementsIn, targetsOf } from '../../source/mermaid/clicks.js'
 import { refusal } from '../../source/mermaid/ids.js'
 import { codeOf, parseGraph, type Range, type Tree } from '../../source/mermaid/parse.js'
 import { isKeyword } from '../../source/names.mjs'
-import { errorsInRun } from '../edits.js'
+import { errorsInRun, rootName } from '../edits.js'
 import { mentionsIn } from '../mentions.js'
 import type { Extraction, Moving } from './index.js'
 
@@ -171,15 +171,6 @@ function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>
   return { links, crossing, merged: [...counts.values()].filter(({ count }) => count > 1) }
 }
 
-function nameOf(document: Document, parent: ParsedView) {
-  if (parent.pathRange) return parent.path
-  const taken = new Set(document.roots.map(({ path }) => path))
-  const base = parent.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system'
-  let path = base
-  for (let n = 2; taken.has(path); n++) path = base + n
-  return path
-}
-
 function sourceBlock(document: Document, parent: ParsedView): Result<Block> {
   const block = document.blocks.find(({ range }) => range.start === parent.range.start)
   if (!block?.marker || block.range.column !== 1 || !block.closed) {
@@ -224,7 +215,7 @@ export function planMove(document: Document, moving: Moving): Result<Plan> {
   const conflict = references(document, run, parent, moved) ?? styles(block, statements, moved)
   if (conflict) return conflict
   const id = moving.into.id
-  const path = nameOf(document, parent)
+  const path = rootName(document, parent)
   const connections = routes(tree, parent, block, moved, id, frame)
   const lost = connections.links.find(({ original, crossing }) =>
     !crossing && (original.from === frame || original.to === frame))
