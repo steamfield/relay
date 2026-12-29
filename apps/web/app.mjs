@@ -1,10 +1,11 @@
+/** Routes between Read, Playground drafts and shared diagrams. */
 import './app.css'
 import { mountPlayground } from './playground/index.mjs'
 import { examples } from './examples.mjs'
 import { mountRead } from './read/index.mjs'
 import { openFile } from './read/files.mjs'
 import { mountOpening } from './opening.mjs'
-import { decodeLink, isLink } from '@steamfield/relay/link'
+import { decodeLink, destinationOf, isLink } from '@steamfield/relay/link'
 
 const get = (id) => document.getElementById(id)
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
@@ -101,7 +102,8 @@ function startDraft(markdown, link = '') {
   openedLink = link
   openingLink = ''
   show('playground')
-  playground.open({ markdown, documentId: 'draft-' + ++count })
+  const { fence, view, step } = destinationOf(link)
+  playground.open({ markdown, documentId: 'draft-' + ++count, fence, path: view, step })
 }
 
 async function openLink(link) {

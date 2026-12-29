@@ -116,7 +116,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | S | src/layout/engine.mjs, src/source/mermaid/groups.ts, src/source/sequence-commands.ts, src/source/notices.ts, src/source/selection.mjs, tests/layout.test.mjs, tests/large-graphs.test.mjs, tests/sequence-source.test.mjs, tests/mermaid.test.mjs | contracts | tests/reading-order.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-1a | its tests and layout tests pass |
 | b | M | src/reader/bootstrap.ts, src/player/controls.ts, src/player/controls.css, src/player/gantt-arrive.ts, src/player/gantt-return.ts, tests/controls.test.mjs, tests/gantt-arrive.test.mjs | contracts, src/reader/session.ts | tests/reader-place.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-1b | its tests and the bundle limits pass |
-| c | M | apps/web/playground/index.mjs, apps/web/playground/ui.mjs, apps/web/playground/style.css, apps/web/app.mjs, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-link.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-1c | its tests pass |
+| c | M | apps/web/playground/index.mjs, apps/web/playground/ui.mjs, apps/web/playground/style.css, apps/web/app.mjs, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-link.test.mjs | gpt-6.3-astra | merged | deliver/complex-systems-1c | its tests pass |
 | d | M | apps/cli/src/core/link.ts, apps/cli/src/core/playground.ts, apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/errors.ts, apps/cli/src/mcp/, src/author/sheet.ts, src/author/summary.ts, src/author/describe.ts, apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts | | gpt-6.3-astra | running | deliver/complex-systems-1d | its tests, lint and typecheck pass |
 
 Every lane may add cases to the test files it owns and must keep the ones that are there. The repository keeps a case in the file for its subject, so there are no regressions files.
@@ -249,6 +249,7 @@ The command gains `relay extract <file> <view> --parts a,b --id x --label "X"` a
 - Critique, 8 findings. Applied: skipped fences on `Publication`, one `chooseView`, the step that follows playback, a requested step on a kept figure, the undecided extraction cases, Explore and selection, the undo mechanism, restated names, `check-many`, review marks for phase 2 a and b and phase 3 a. Rejected: moving the command into phase 2, since it would need another lane's unfinished code; a separate review of the scaffold, since phase 1's review covers it before the tag.
 - Phase 2 lanes a and b and phase 3 lane a get `Review: lane` in their briefs: they add public functions, commands and tools.
 - 1a landed. Accepted: `selection.mjs` added to the lane so late settings name document lines; the geometry snapshot of the cyclic 23-part graph renewed; the platform example needs 824 px where it fitted 688 before, because its event queue now stays above the notifier.
+- 1c landed. Accepted: while one view is edited alone, export and copy follow the diagram in sight instead of staying on the edited one; an unnamed diagram with nothing left out keeps the old copy notice.
 
 ## Follow-ups
 

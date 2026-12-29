@@ -3,15 +3,36 @@ import { mountReader } from '../../../dist/reader/session.js'
 import { mountColors } from './colors.ts'
 import { spelledPath } from '../../../dist/paths.js'
 import { renderSvg } from '@steamfield/relay/render'
-import { diagramsOf, encodeLink, LONG_LINK } from '@steamfield/relay/link'
+import { diagramsOf, encodeLink, fenceInLink, LONG_LINK } from '@steamfield/relay/link'
 import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
-import { markup, highlight, copyText as copyClipboard } from './ui.mjs'
+import { markup, highlight, linkNotice, copyText as copyClipboard } from './ui.mjs'
 import { download } from '../download.mjs'
 import { diagnostics } from './diagnostics.mjs'
 import { mountCanvas } from './canvas.mjs'
 import { loadView, saveView } from './preferences.mjs'
 import './style.css'
 import './colors.css'
+
+/** Check the whole destination before asking the reader to move, so a missing step opens the usual view. */
+function linkedPlace(doc, { fence, path, step }) {
+  const block = fence && doc.blocks[fence - 1]
+  if (fence && !block) return { notice: `This link has no diagram number ${fence}.` }
+  const views = doc.roots.flatMap((root) => root.views).filter((view) =>
+    (!block || view.fence.start === block.range.start) &&
+    (!path || path === view.path || path === spelledPath(view.path)),
+  )
+  if (!views.length) {
+    if (path) return { notice: `This link has no diagram called ${path}.` }
+    if (fence) return { notice: `Relay couldn’t draw diagram number ${fence}.` }
+    return { notice: `This link has no step called ${step}.` }
+  }
+  if (path && views.length > 1) return { notice: `More than one diagram is called ${path}.` }
+  const [view] = views
+  if (step && !view.story?.steps.some((item) => item.id === step))
+    return { notice: `This diagram has no step called ${step}.` }
+  const blockIndex = doc.blocks.findIndex((b) => b.range.start === view.fence.start)
+  return { place: { blockIndex, path: view.path, step } }
+}
 
 /** Mount a draft editor and its diagram preview in the workspace. */
 export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeMode, worker, onSave, theme }) {
@@ -51,7 +72,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     theme,
     copy,
     changeMode,
-    redraw: () => schedule(false, undefined, null),
+    redraw: () => schedule(false, null),
   })
   const sync = () => {
     ui.numbers.style.transform = 'translateY(' + -input.scrollTop + 'px)'
@@ -68,10 +89,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     container.classList.toggle('pg-preview', preview)
     ui.previewTab.setAttribute('aria-pressed', String(preview))
     ui.sourceTab.setAttribute('aria-pressed', String(!preview && !colors))
-    if (preview && draft?.article && draft.scrollToTarget && active()) {
-      active().element.scrollIntoView({ block: 'start' })
-      draft.scrollToTarget = false
-    }
+    if (preview) scrollToTarget()
     if (!preview && !colors) {
       input.focus({ preventScroll: true })
       sync()
@@ -117,15 +135,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     change()
   }
 
-  function active() {
-    if (!draft?.target || !draft.article) return reader.current()
-    const start = draft.article.document.blocks[draft.target.index]?.range.start
-    const index = draft.article.roots.findIndex((root) => root.views.some((v) => v.fence.start === start))
-    return reader.current(index)
-  }
   function selected() {
     if (pending || !draft?.report?.valid || draft.error) return
-    const current = active()
+    const current = reader.current()
     if (!current) return
     const { root, view, element, step } = current
     const scene = view.scene
@@ -145,13 +157,27 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     }
   }
 
+  // Safari needs the clipboard write in the click itself. Only enable copying once this place is ready.
+  async function prepareLink({ view, scene, step }) {
+    if (!draft.diagrams || (draft.link?.view === view && draft.link.step === step)) return
+    const doc = draft.article.document
+    const index = doc.blocks.findIndex((block) => block.range.start === view.fence.start)
+    const fence = fenceInLink(doc, index)
+    const path = spelledPath(scene.path)
+    const link = { view, step }
+    draft.link = link
+    link.encoded = await encodeLink(draft.diagrams, { fence, view: path, step })
+    if (draft?.link === link && !destroyed) actions()
+  }
+
   function actions() {
     const current = selected()
     const invalid = pending || !draft?.report?.valid || !!draft?.error
     for (const control of [ui.svg, ui.choose, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
-    ui.link.disabled = onSave ? !current : invalid || !draft.link
+    if (current && !onSave) void prepareLink(current)
+    ui.link.disabled = !current || (!onSave && !draft.link?.encoded)
     ui.apply.disabled = invalid || applying || !draft?.target
-    if (!onSave) ui.save.disabled = invalid
+    if (!onSave) ui.save.disabled = !draft?.raw
     ui.apply.hidden = ui.cancel.hidden = !draft?.target
     ui.save.hidden = !!draft?.target
     ui.jump.disabled = !!pending
@@ -166,7 +192,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
   }
 
-  async function render(version, path, target = draft.target) {
+  async function render(version, target = draft.target) {
     const loaded = await loadCompiler()
     if (version !== sequence || destroyed) return
     if (!loaded.ok) {
@@ -175,17 +201,28 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     }
     const parsed = proposal(loaded.value, draft.raw, draft.target)
     if (parsed.ok) Object.assign(draft, parsed.value)
-    const destination = target?.path ?? path
+    let place = target && { path: target.path, blockIndex: target.index }
+    let notice
+    if (draft.opening && parsed.ok) {
+      const doc = loaded.value.compileDocument(draft.source)
+      if (!doc.ok) return finish(doc, loaded.value)
+      const linked = linkedPlace(doc.value, draft.opening)
+      place = linked.place
+      notice = linked.notice
+      draft.scrollToTarget = !!place
+    }
     const result = parsed.ok
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
           mode,
           ...palette.options,
-          ...(destination && { path: destination }),
-          ...(target && !target.path && { blockIndex: target.index }),
+          ...place,
         })
       : parsed
-    if (version === sequence && !destroyed) finish(result, loaded.value)
+    if (version !== sequence || destroyed) return
+    draft.opening = undefined
+    finish(result, loaded.value)
+    if (notice) announce(notice)
   }
 
   function finish(result, compiler) {
@@ -204,15 +241,32 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     draft.report = report
     const valid = report.valid
     // An error outside the view being edited still leaves the whole document unfit to share.
-    const diagrams = !onSave && result.ok && draft.article.report.valid && diagramsOf(draft.article.document)
-    // Encoded ahead of the click, because Safari refuses the clipboard once a click has waited on other work.
-    draft.link = diagrams ? encodeLink(diagrams) : undefined
+    draft.diagrams = !onSave && result.ok && draft.article.report.valid && diagramsOf(draft.article.document)
+    draft.link = undefined
     if (!result.ok) {
       ui.article.hidden = true
       reader.current()?.player?.pause()
     } else ui.article.hidden = false
+    contents()
+    ui.status.textContent = valid
+      ? report.status === 'none'
+        ? 'Markdown only'
+        : 'Up to date'
+      : 'Check source'
+    ui.status.dataset.state = valid ? 'ready' : 'error'
+    ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
+    diagnostics(ui, draft, { copy, jump, repair, compiler })
+    // The errors are listed with the source.
+    if (!valid) showSource(true)
+    canvas.apply()
+    actions()
+    onDrawn?.()
+    scrollToTarget()
+  }
+
+  function contents() {
     ui.jump.replaceChildren()
-    ui.jump.hidden = !!draft.target || !result.ok || draft.article.roots.length < 2
+    ui.jump.hidden = !!draft.target || !draft.article || draft.article.roots.length < 2
     if (!ui.jump.hidden) {
       const entries = [...ui.article.querySelectorAll('[data-relay-block],h1,h2,h3,h4,h5,h6')].filter(
         (el) => !el.parentElement.closest('[data-relay-block]'),
@@ -234,23 +288,14 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
         ui.jump.value = ''
       }
     }
-    ui.status.textContent = valid
-      ? report.status === 'none'
-        ? 'Markdown only'
-        : 'Up to date'
-      : 'Check source'
-    ui.status.dataset.state = valid ? 'ready' : 'error'
-    ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
-    diagnostics(ui, draft, { copy, jump, repair, compiler })
-    // The errors are listed with the source.
-    if (!valid) showSource(true)
-    canvas.apply()
-    actions()
-    onDrawn?.()
-    if (draft.article && draft.scrollToTarget && active() && ui.article.clientWidth) {
-      active().element.scrollIntoView({ block: 'start' })
-      draft.scrollToTarget = false
-    }
+  }
+
+  function scrollToTarget() {
+    if (!draft?.scrollToTarget || !draft.article || !ui.article.clientWidth) return
+    const current = reader.current()
+    if (!current) return
+    current.element.scrollIntoView({ block: 'start' })
+    draft.scrollToTarget = false
   }
 
   function cancelPending() {
@@ -260,19 +305,20 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     pending = false
   }
 
-  function schedule(immediate, path, target) {
+  function schedule(immediate, target) {
     cancelPending()
     const version = sequence
     pending = true
     ui.status.textContent = 'Updating…'
     ui.status.dataset.state = 'busy'
     actions()
-    if (immediate) return render(version, path, target)
-    timer = setTimeout(() => render(version, path, target), 155)
+    if (immediate) return render(version, target)
+    timer = setTimeout(() => render(version, target), 155)
   }
 
   function change() {
     ui.notice.hidden = true
+    draft.opening = undefined
     draft.raw = preserveLines(draft.raw, input.value)
     highlight(ui)
     sync()
@@ -291,8 +337,8 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       if (!draft.target) session++
     }
   }
-  function start(raw, target, path, preview) {
-    draft = { raw, target, scrollToTarget: !!target }
+  function start(raw, target, opening) {
+    draft = { raw, target, opening, scrollToTarget: !!target }
     input.value = raw
     input.setSelectionRange(0, 0)
     input.scrollTop = input.scrollLeft = 0
@@ -302,9 +348,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     position()
     sync()
     showSource(!!target || !view.sourceHidden)
-    if (phone.matches || !ui.panel.hidden) pane(phone.matches && preview)
+    if (phone.matches || !ui.panel.hidden) pane(phone.matches && !target)
     if (target) input.focus({ preventScroll: true })
-    return schedule(true, path)
+    return schedule(true)
   }
   function open(request) {
     const target = request.blockIndex == null ? undefined : scope(request.document, request.blockIndex, request.path)
@@ -316,7 +362,8 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     host = { ...request, original: target?.body ?? request.markdown }
     saved = null
     ui.canvas.scrollTop = 0
-    return start(host.original, target, request.path, !target)
+    const opening = !target && (request.fence || request.path || request.step) && request
+    return start(host.original, target, opening)
   }
 
   ui.edit.onclick = () => {
@@ -333,13 +380,13 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       selection: [input.selectionStart, input.selectionEnd],
       scroll: input.scrollTop,
     }
-    start(target.body, target, selectedView.scene.path, false)
+    start(target.body, target)
     input.focus()
   }
   function restore(raw) {
     const { selection, scroll } = saved
     saved = null
-    start(raw, undefined, reader.current()?.view.scene.path, true)
+    start(raw)
     input.setSelectionRange(...selection)
     input.scrollTop = scroll
   }
@@ -374,7 +421,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     const current = selected()
     copy(copyText(draft.compiler, draft.article, current, current.connected))
   }
-  ui.link.onclick = async () => {
+  ui.link.onclick = () => {
     if (onSave) {
       const { view, scene } = selected()
       const parsed = draft.article.document.roots.flatMap((root) => root.views)
@@ -382,20 +429,23 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       const path = parsed?.pathRange ? ' ' + spelledPath(scene.path) : ''
       return copy(host.name + ':' + view.range.line + path)
     }
-    const link = await draft.link
+    const { encoded: link, view, step } = draft.link
     if (!link.ok) return announce(link.diagnostics[0].message)
     const address = location.href.split(/[?#]/)[0] + '#' + link.value
     const long = address.length > LONG_LINK ? ' Some chat apps cut long links.' : ''
-    copyClipboard(ui, address, announce, 'Link copied. It holds the diagrams, not the text around them.' + long)
+    const title = view.scene.title || (view.scene.path === 'diagram' ? '' : spelledPath(view.scene.path))
+    const { document, skipped } = draft.article
+    // A fence that another renderer can draw may still travel in the link.
+    const omitted = skipped.filter(({ block }) => !fenceInLink(document, block - 1))
+    copyClipboard(ui, address, announce, linkNotice(title, step, document.blocks.length, omitted) + long)
   }
   ui.single.onclick = () => copy(copyText(draft.compiler, draft.article, selected(), false))
-  ui.save.onclick = onSave ?? (() =>
-    download(
-      draft.prefix && selected() ? copyText(draft.compiler, draft.article, selected(), false) : draft.source,
-      'text/markdown;charset=utf-8',
-      'relay.md',
-      announce,
-    ))
+  function markdownToSave() {
+    if (pending || !draft.report?.valid) return draft.raw
+    const current = selected()
+    return draft.prefix && current ? copyText(draft.compiler, draft.article, current, false) : draft.source
+  }
+  ui.save.onclick = onSave ?? (() => download(markdownToSave(), 'text/markdown;charset=utf-8', 'relay.md', announce))
   function exportStill(explain, chosen) {
     const { scene, step, label, ...current } = selected()
     const layout = chosen ?? current.layout
@@ -480,7 +530,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       mode = next
       palette.setMode(next)
       // Recoloring keeps the visible view. Unfinished work still has to reach the edited one.
-      if (draft) return schedule(true, undefined, pending ? draft.target : null)
+      if (draft) return schedule(true, pending ? draft.target : null)
     },
     destroy() {
       destroyed = true

@@ -1,5 +1,7 @@
+/** Playground navigation, startup and shared addresses. */
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { destinationOf, encodeLink } from '@steamfield/relay/link'
 import { chromium } from 'playwright-core'
 import { webServer } from '../scripts/web/server.mjs'
 
@@ -18,7 +20,7 @@ after(async () => {
 })
 
 /** Opens the app with the network closed: other origins are recorded, then refused, never reached. */
-async function shell(t, width = 1280) {
+async function shell(t, width = 1280, fragment = '') {
   const page = await browser.newPage({ viewport: { width, height: 820 } })
   const errors = []
   const outside = []
@@ -37,7 +39,7 @@ async function shell(t, width = 1280) {
     assert.deepEqual(errors, [])
   })
   page.setDefaultTimeout(7500)
-  await page.goto(url)
+  await page.goto(url + fragment)
   await page.locator('.pg-foot [data-state=ready]').waitFor({ state: 'attached' })
   return { page, outside }
 }
@@ -162,4 +164,74 @@ test('the mark stays away once the first diagram was drawn', async (t) => {
   await page.getByLabel('Diagram source').fill('```mermaid\nflowchart LR\n  a -->\n```')
   await page.locator('.pg-foot [data-state=error]').waitFor()
   assert.equal(await page.locator('#opening').isVisible(), false)
+})
+
+const order = [
+  '```mermaid', 'flowchart LR', 'cart --> pay', '%%@relay 1', '%%@view "shop.v2" "Shop"',
+  '%%@step order "Take the order"', '%%@send cart -> pay', '%%@step paid "Payment received"',
+  '%%@send pay -> cart', '```', '',
+].join('\n')
+const pair = '```mermaid\nflowchart LR\na --> b\n```\n\n---\n\n' + order
+
+for (const [query, missing] of [
+  ['fence=3', '3'],
+  ['fence=2&step=absent', 'absent'],
+  ['fence=2&view=missing', 'missing'],
+]) {
+  test(`a link with ${query} names the missing destination and opens the first diagram`, async (t) => {
+    const fragment = '#' + (await encodeLink(pair)).value + '?' + query
+    const { page } = await shell(t, 1280, fragment)
+    assert.equal(await page.getByLabel('Diagram source').inputValue(), pair)
+    assert.match(await page.locator('[data-pg=still]').innerText(), /^diagram · Static · /)
+    assert.ok((await page.locator('[data-pg=notice]:visible').innerText()).includes(missing))
+    assert.equal(new URL(page.url()).hash, fragment)
+  })
+}
+
+test('an empty step leaves the linked view open at its poster', async (t) => {
+  const fragment = '#' + (await encodeLink(pair, { view: '"shop.v2"' })).value + '&step='
+  const { page } = await shell(t, 1280, fragment)
+  assert.match(await page.locator('[data-pg=still]').innerText(), /^"shop\.v2" · .* \(poster\) · /)
+  assert.equal(await page.locator('[data-pg=notice]').isVisible(), false)
+})
+
+test('the copied step survives mode, theme and color changes and a return from editing', async (t) => {
+  const fragment = '#' + (await encodeLink(pair, { fence: 2, step: 'order' })).value
+  const { page } = await shell(t, 1280, fragment)
+  await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  const press = (name) => page.getByRole('button', { name, exact: true }).click()
+  const ready = () => page.locator('.pg-foot [data-state=ready]').waitFor()
+  await press('Paid')
+  await press('Dark mode')
+  await ready()
+  assert.match(await page.locator('[data-pg=still]').innerText(), /^"shop\.v2" · paid · dark/)
+  await press('Colors')
+  await page.getByRole('combobox', { name: 'Theme' }).selectOption('Press')
+  await page.locator('figure[data-print=halftone]').first().waitFor()
+  await page.getByRole('textbox', { name: 'Background', exact: true }).fill('#101010')
+  await press('Source')
+  await ready()
+  await press('Edit this view')
+  await ready()
+  await press('Apply')
+  await ready()
+  await press('Copy link')
+  const notice = page.locator('[data-pg=notice]:visible')
+  assert.equal(await notice.innerText(), 'Link copied. It opens on Shop at “Paid”.')
+  const address = await page.evaluate(() => navigator.clipboard.readText())
+  assert.deepEqual(destinationOf(new URL(address).hash), { fence: 2, view: '"shop.v2"', step: 'paid' })
+  assert.equal(new URL(page.url()).hash, fragment)
+})
+
+test('choosing a step updates Copy link without changing the address of the draft', async (t) => {
+  const fragment = '#' + (await encodeLink(order, { step: 'order' })).value
+  const { page } = await shell(t, 1280, fragment)
+  await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  assert.match(await page.locator('[data-pg=still]').innerText(), /^"shop\.v2" · order · /)
+  await page.getByRole('button', { name: 'Paid', exact: true }).click()
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  await page.locator('[data-pg=notice]').waitFor()
+  const address = await page.evaluate(() => navigator.clipboard.readText())
+  assert.deepEqual(destinationOf(new URL(address).hash), { fence: 1, view: '"shop.v2"', step: 'paid' })
+  assert.equal(new URL(page.url()).hash, fragment)
 })
