@@ -24,14 +24,20 @@ export async function loadCompiler() {
 export const normalize = (text) => text.replace(/\r\n?/g, '\n')
 const newline = (text) => text.match(/\r\n?|\n/)?.[0] ?? '\n'
 
+/** Find the smallest single replacement between two textarea values. */
+export function changedSpan(before, after) {
+  let start = 0
+  while (start < before.length && before[start] === after[start]) start++
+  let end = 0
+  while (end < Math.min(before.length, after.length) - start && before.at(-1 - end) === after.at(-1 - end)) end++
+  return { start, end: before.length - end, text: after.slice(start, after.length - end) }
+}
+
 // A textarea exposes LF even when the document was CRLF. Splice only the changed portion.
 export function preserveLines(previous, next) {
   const prior = normalize(previous)
   if (prior === previous) return next
-  let start = 0
-  while (start < prior.length && prior[start] === next[start]) start++
-  let end = 0
-  while (end < Math.min(prior.length, next.length) - start && prior.at(-1 - end) === next.at(-1 - end)) end++
+  const { start, end, text } = changedSpan(prior, next)
   function offset(position) {
     let i = 0
     for (let n = 0; n < position; n++) {
@@ -42,8 +48,8 @@ export function preserveLines(previous, next) {
   }
   return (
     previous.slice(0, offset(start)) +
-    next.slice(start, next.length - end).replaceAll('\n', newline(previous)) +
-    previous.slice(offset(prior.length - end))
+    text.replaceAll('\n', newline(previous)) +
+    previous.slice(offset(end))
   )
 }
 

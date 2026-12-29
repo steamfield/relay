@@ -9,7 +9,7 @@
 }
 .pg-edit, .pg-view { display:flex; flex-direction:column; min-width:0; min-height:0 }
 .pg-edit,.pg-palette,.pg-switch { background:var(--surface) }
-.pg:has(.pg-palette:not([hidden])) .pg-edit { display:none }
+.pg:has(.pg-palette:not([hidden])) .pg-edit:not(.pg-writing) { display:none }
 .pg-bar, .pg-foot, .pg-export, .pg-switch {
   display:flex;
   align-items:center;
@@ -28,7 +28,7 @@
   letter-spacing:-.25px;
   font-weight:600;
 }
-.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size) button {
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size,.pg-parts) button {
   display:inline-flex;
   flex:none;
   gap:6px;
@@ -43,8 +43,8 @@
   border-radius:6px;
   cursor:pointer;
 }
-.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size) button:hover:enabled { background:var(--soft) }
-.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size) button:focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size,.pg-parts) button:hover:enabled { background:var(--soft) }
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette,.pg-size,.pg-parts) button:focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
 .pg .pg-bar :is([data-pg=copy],[data-pg=link]) { border:1px solid var(--edge); background:var(--relay-paper) }
 .pg .pg-bar button.pg-primary { background:var(--relay-action); color:var(--relay-paper) }
 .pg-split { display:flex; flex:none }
@@ -158,7 +158,7 @@
 .pg-fallback::backdrop { background:color-mix(in srgb,var(--relay-plate) 30%,transparent) }
 .pg-switch { display:flex; padding:8px 12px 0 }
 .pg .pg-switch button,.pg .pg-palette button { min-height:44px; min-width:44px; font-size:14px }
-.pg :is(.pg-switch,.pg-palette,.pg-size) button[aria-pressed=true] {
+.pg :is(.pg-switch,.pg-palette,.pg-size) button[aria-pressed=true],.pg .pg-bar button[aria-expanded=true] {
   color:var(--relay-action);
   background:var(--relay-tint);
 }
@@ -201,7 +201,7 @@
 }
 @media print {
   .pg {display:block; height:auto}
-  .pg-switch,.pg-palette,.pg-edit,.pg-bar,.pg-export,.pg-notice,.pg-size {display:none}
+  .pg-switch,.pg-palette,.pg-edit,.pg-bar,.pg-export,.pg-notice,.pg-size,.pg-parts {display:none}
   .pg-view,.pg-canvas,.pg-article { display:block!important; height:auto; overflow:visible }
   .pg-article { width:auto!important; zoom:1!important }
 }

@@ -8,10 +8,12 @@ import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preser
 import { markup, highlight, linkNotice, copyText as copyClipboard } from './ui.mjs'
 import { download } from '../download.mjs'
 import { diagnostics } from './diagnostics.mjs'
+import { mountParts } from './parts.mjs'
 import { mountCanvas } from './canvas.mjs'
 import { loadView, saveView } from './preferences.mjs'
 import './style.css'
 import './colors.css'
+import './parts.css'
 
 /** Check the whole destination before asking the reader to move, so a missing step opens the usual view. */
 function linkedPlace(doc, { fence, path, step }) {
@@ -41,6 +43,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
   const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
   const input = ui.input
+  const parts = mountParts(ui, change)
   if (onSave) {
     ui.save.removeAttribute('aria-label')
     ui.save.title = 'Save'
@@ -172,6 +175,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
 
   function actions() {
     const current = selected()
+    parts.update(draft, current, pending)
     const invalid = pending || !draft?.report?.valid || !!draft?.error
     for (const control of [ui.svg, ui.choose, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
     if (current && !onSave) void prepareLink(current)
@@ -316,17 +320,17 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     timer = setTimeout(() => render(version, target), 155)
   }
 
-  function change() {
+  function change(target) {
     ui.notice.hidden = true
     draft.opening = undefined
     draft.raw = preserveLines(draft.raw, input.value)
     highlight(ui)
     sync()
     position()
-    schedule(false)
+    schedule(false, target)
     onChange?.()
   }
-  input.oninput = change
+  input.oninput = () => { if (!parts.writing) change() }
   input.onscroll = sync
   input.onselect = input.onkeyup = input.onclick = position
   input.onpaste = (event) => {
@@ -537,6 +541,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       cancelPending()
       clearTimeout(toast)
       resize.disconnect()
+      parts.destroy()
       canvas.destroy()
       ui.article.removeEventListener('relay-draw', redraw, true)
       ui.article.removeEventListener('relay-change', actions)
