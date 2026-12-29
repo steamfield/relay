@@ -68,6 +68,13 @@ export function errorsInRun(document: Document, run: Root) {
   })
 }
 
+/** Says if a diagram has a fence of its own, outside any quote or list, so that another can follow it. */
+export function standsAlone(document: Document, { marker, closed, range }: Block) {
+  // A byte order mark takes the first column of the file, and nobody sees it.
+  const first = document.markdown.startsWith('\uFEFF') && range.start === 1 ? 2 : 1
+  return !!marker && closed && range.column === first
+}
+
 /** Returns the view an edit starts in, or the errors that keep its run, or the view itself, from being read. */
 export function viewFor(document: Document, root: number, path: string): Result<{ run: Root; view: ParsedView }> {
   const run = document.roots[root]

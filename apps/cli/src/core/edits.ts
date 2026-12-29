@@ -21,8 +21,9 @@ interface Change extends Edited {
     | { view: string; line: number; select: { line: number; column: number; text: string } };
 }
 
-function moved({ markdown, edits, view, crossing, merged }: Extraction, count: number): Change {
-  const lines = [`Moved ${count} part${count === 1 ? "" : "s"} into ${view}.`];
+function moved({ markdown, edits, view, parts, crossing, merged }: Extraction): Change {
+  const { length } = parts;
+  const lines = [`Moved ${length} part${length === 1 ? "" : "s"} into ${view}.`];
   for (const { from, to, label, now } of crossing) {
     const words = label ? ` “${label}”` : "";
     lines.push(`${from} → ${to}${words} is now ${now.from} → ${now.to}.`);
@@ -53,18 +54,22 @@ async function describeAddition(inside: AddedView, root: number): Promise<Result
 }
 
 function missing(document: Document, asked: Request, message: string): Result<never> {
-  const paths = document.roots.flatMap((root) => root.views.map(({ path }) => path));
+  // The diagram that was meant can be one with an error, which has no path to find.
   const errors = document.diagnostics.filter(({ code }) => code.startsWith("E_"));
-  if (!paths.length && errors.length) return { ok: false, diagnostics: errors };
-  const repair = paths.length
-    ? `Use one of: ${[...new Set(paths)].join(", ")}.`
+  if (errors.length) return { ok: false, diagnostics: errors };
+  const paths = document.roots.flatMap((root) => root.views.map(({ path }) => path));
+  const names = [...new Set(paths)];
+  const shared =
+    names.length < paths.length ? " Add the line it starts on when two share a path." : "";
+  const known = names.length
+    ? `Use one of: ${names.join(", ")}.${shared}`
     : "Check the document. Its report says why nothing was drawn.";
   const problem =
     "view" in asked
-      ? { message: `There is no diagram called ${asked.view.toWellFormed()}.`, repair }
+      ? { message: `There is no diagram called ${asked.view.toWellFormed()}.`, repair: known }
       : {
           message,
-          repair: "Write a part as its diagram’s path, a dot and its ID, such as shop.orders.",
+          repair: `Write a part as its diagram’s path, a dot and its ID. For the diagram: ${known}`,
         };
   return { ok: false, diagnostics: [{ code: "E_REFERENCE", severity: "error", ...problem }] };
 }
@@ -96,5 +101,5 @@ export async function editDocument(
   const { parts, id, label } = asked;
   const extracted = extractParts(document, { root, view, parts, into: { id, label } });
   if (!extracted.ok) return extracted;
-  return { ok: true, value: moved(extracted.value, new Set(parts).size) };
+  return { ok: true, value: moved(extracted.value) };
 }

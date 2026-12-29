@@ -10,7 +10,7 @@ import { statementsIn, targetsOf } from '../../source/mermaid/clicks.js'
 import { refusal } from '../../source/mermaid/ids.js'
 import { codeOf, parseGraph, type Range, type Tree } from '../../source/mermaid/parse.js'
 import { isKeyword } from '../../source/names.mjs'
-import { rootName, viewFor } from '../edits.js'
+import { rootName, standsAlone, viewFor } from '../edits.js'
 import { mentionsIn } from '../mentions.js'
 import type { Extraction, Moving } from './index.js'
 
@@ -173,7 +173,7 @@ function routes(tree: Tree, parent: ParsedView, block: Block, moved: Set<string>
 
 function sourceBlock(document: Document, parent: ParsedView): Result<Block> {
   const block = document.blocks.find(({ range }) => range.start === parent.range.start)
-  if (!block?.marker || block.range.column !== 1 || !block.closed) {
+  if (!block || !standsAlone(document, block)) {
     const range = block?.marker
       ? { start: block.range.start, end: block.range.start + block.marker.length,
           line: block.range.line, column: block.range.column }

@@ -5,7 +5,7 @@ import { neighborsOf, partsWithin } from '../groups.js'
 import { shareParts } from '../parts.js'
 import { join, spelledPath } from '../paths.js'
 import { parse, type ParsedView } from '../source/index.js'
-import { applyEdits, errorsIn, freeName, rootName, viewFor, type Edit, type Edited } from './edits.js'
+import { applyEdits, errorsIn, freeName, rootName, standsAlone, viewFor, type Edit, type Edited } from './edits.js'
 import type { PartName } from './mentions.js'
 
 /** What kind of diagram to put inside a part. */
@@ -129,8 +129,7 @@ export function addInside(document: Document, part: PartName, inside: Inside): R
   if (target.inside)
     return failure('E_CONFLICT', 'This part already has a diagram.', 'Edit the diagram inside it.', { range })
   const block = document.blocks.find(({ range }) => range.start === parent.fence.start)!
-  if (parent.picture || parent.plan || parent.range.start !== parent.fence.start ||
-      !block.closed || !block.marker || block.range.column !== 1)
+  if (parent.picture || parent.plan || parent.range.start !== parent.fence.start || !standsAlone(document, block))
     return failure('E_UNSUPPORTED', 'This diagram can’t take a new fence here.',
       'Choose a separate diagram outside a quote or list, other than a picture or plan.', { range })
   const neighbors = neighborsFor(parent, part.id, inside)

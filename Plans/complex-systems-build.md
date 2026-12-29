@@ -296,6 +296,7 @@ Test cases:
 - 2026-12-29: Extracting parts and adding a diagram inside one name an unnamed parent by the same rule, `rootName` in `src/author/edits.ts`.
 - Phase 2 review, 6 findings, all applied: the page scrolls whatever pane holds the map and allows for its zoom; the first part to follow has a link; the picture kept during a typo is at full strength; `viewFor` gives all three edits the diagram's own error before a missing part; the selection survives a visit to another view and an edit in VS Code's preview; a new name is trimmed.
 - The gate showed that the button for following connections pushed the text below it down by 60 px when its code arrived. The page now keeps that room from the start (`data-follow`, on flowcharts with 8 links or more). The landing page's own highlight leaves clicks and taps to Relay.
+- 3a landed. Its review had 5 findings, all applied afterwards: a diagram with an error is named as such and not as missing; the count of moved parts includes those in a group (`Extraction.parts`); `--line` is where the named diagram starts, for `rename` too, not where its run starts; the refusal lists the paths to use; a file with a byte order mark can be edited.
 
 ## Follow-ups
 

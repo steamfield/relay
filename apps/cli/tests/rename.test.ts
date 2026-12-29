@@ -92,19 +92,19 @@ const again = "\nAgain\n\n";
 const repeated = original + again + original;
 const part = 'shop."Order line"."Bill item"';
 
-test("ambiguous paths name both first fences and leave both runs untouched", async () => {
+test("ambiguous paths name both fences and leave both runs untouched", async () => {
   const cwd = await folder({ "a.md": repeated });
   expect(await relay(["rename", "a.md", part, "sku"], { cwd })).toEqual({
     code: 2,
     stdout: "",
     stderr:
-      "relay: Diagrams with that path start on lines 1 and 16 of a.md. Rerun with --line <n>.\n",
+      "relay: Diagrams with that path start on lines 7 and 22 of a.md. Rerun with --line <n>.\n",
   });
   expect(await readFile(join(cwd, "a.md"), "utf8")).toBe(repeated);
 });
 
-test("--line picks a quoted nested part by the start of its run and JSON includes the edited stdin", async () => {
-  const run = await relay(["rename", "-", part, "sku", "--line", "16", "--json"], {
+test("--line picks a quoted nested part by the start of its diagram and JSON includes the edited stdin", async () => {
+  const run = await relay(["rename", "-", part, "sku", "--line", "22", "--json"], {
     stdin: repeated,
   });
   expect(run.code).toBe(0);

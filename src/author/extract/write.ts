@@ -218,5 +218,6 @@ export function writeMove(markdown: string, plan: Plan) {
   }
   edits.push(appendFence(plan, inside, eol))
   edits.sort((a, b) => a.range.start - b.range.start)
-  return { markdown: applyEdits(markdown, edits), edits, view, crossing: plan.crossing, merged: plan.merged }
+  const parts = parent.nodes.map(({ id }) => id).filter((id) => moved.has(id))
+  return { markdown: applyEdits(markdown, edits), edits, view, parts, crossing: plan.crossing, merged: plan.merged }
 }

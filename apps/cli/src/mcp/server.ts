@@ -164,6 +164,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
         return draw(asked, painter, mcpReq.signal);
       }),
   );
+  registerEdits(server, log);
   server.registerTool(
     "rename_part",
     {
@@ -186,6 +187,5 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     },
     (asked) => runTool(log, "rename_part", () => rename(asked)),
   );
-  registerEdits(server, log);
   return server;
 }

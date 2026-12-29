@@ -183,14 +183,16 @@ function idsNamed(path: string): string[] {
 
 /**
  * Reads a part's path, such as `shop.orders` or `shop."api v2"`: the view, then the ID.
- * Returns one name for each run that has the view, whether or not the view has the part.
+ * Returns one name for each run that has the view, whether or not the view has the part. `line` is where the
+ * view's fence starts.
  */
 export function partsNamed(document: Document, path: string): NamedPart[] {
   const ids = idsNamed(path)
   const id = ids.pop()
   if (id === undefined || !ids.length) return []
   const view = ids.map(segment).join('.')
-  return document.roots.flatMap(({ views }, root) =>
-    views.some((candidate) => candidate.path === view) ? [{ root, view, id, line: views[0].fence.line }] : [],
-  )
+  return document.roots.flatMap(({ views }, root) => {
+    const found = views.find((candidate) => candidate.path === view)
+    return found ? [{ root, view, id, line: found.fence.line }] : []
+  })
 }

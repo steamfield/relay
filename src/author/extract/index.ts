@@ -21,6 +21,8 @@ export interface Moving {
 export interface Extraction extends Edited {
   /** The path of the new view. */
   view: string
+  /** IDs of the parts that moved, including those in a chosen group. */
+  parts: string[]
   /** The links between a moved part and one that stays. `now` has the ends they are drawn between in the parent. */
   crossing: { from: string; to: string; label: string; now: { from: string; to: string } }[]
   /** Identical links without a label that became one, by their ends in the parent. */

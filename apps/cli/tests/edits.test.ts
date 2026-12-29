@@ -46,7 +46,7 @@ test("extract gives a moved group's title to the new part", async () => {
   const run = await relay(["extract", "a.md", "shop", "--parts", "jobs", "--id", "dispatch"], {
     cwd,
   });
-  expect(run.code).toBe(0);
+  expect(run.stdout).toMatch(/^Moved 2 parts into shop\.dispatch\.$/m);
   expect(await read(cwd)).toContain('dispatch["Background work"]');
 });
 
@@ -177,4 +177,44 @@ test("add refuses a part that already has a diagram", async () => {
   const run = await relay(["add", "-", "shop.api", "--type", "state"], { stdin });
   expect(run).toMatchObject({ code: 1, stdout: "" });
   expect(run.stderr).toContain("This part already has a diagram.");
+});
+
+test("--line is where the named diagram starts, also when it's inside another", async () => {
+  const system = `${shop}\n${fence("flowchart LR", "q[Queue] --> r[Writer] --> s[Log]", "%%@relay 1", "%%@view shop.api")}`;
+  const stdin = `${system}\nAgain\n\n${system}`;
+  const args = ["extract", "-", "shop.api", "--parts", "q", "--id", "z"];
+  const run = await relay(args, { stdin });
+  expect(run.stderr).toContain("start on lines 14 and 36 of stdin.");
+  expect((await relay([...args, "--line", "36"], { stdin })).stdout.startsWith(system)).toBe(true);
+});
+
+test("a diagram with an error is what the refusal is about, beside one without", async () => {
+  const stdin = `${shop.replace("[Website]", "[Website")}\nMore\n\n${shop.replaceAll("shop", "other")}`;
+  for (const args of [
+    ["extract", "-", ...moving],
+    ["add", "-", "shop.api", "--type", "state"],
+  ]) {
+    const run = await relay(args, { stdin });
+    expect(run).toMatchObject({ code: 1, stdout: "" });
+    expect(run.stderr).toContain("stdin:3 Expected label text");
+  }
+});
+
+test("a part of an unnamed diagram is refused with the path to use", async () => {
+  const plain = fence("flowchart LR", "a --> b");
+  const run = await relay(["add", "-", "line 1.a", "--type", "state"], {
+    stdin: `${plain}\nMore\n\n${plain}`,
+  });
+  expect(run.stderr).toContain(
+    "Use one of: diagram. Add the line it starts on when two share a path.",
+  );
+});
+
+test.each([
+  ["extract", ...moving],
+  ["add", "shop.api", "--type", "state"],
+])("%s keeps a byte order mark", async (command, ...args) => {
+  const cwd = await folder({ "a.md": `\uFEFF${roomy}` });
+  expect(await relay([command, "a.md", ...args], { cwd })).toMatchObject({ code: 0 });
+  expect((await read(cwd)).startsWith("\uFEFF```mermaid\nflowchart LR\n")).toBe(true);
 });

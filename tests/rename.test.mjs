@@ -131,8 +131,8 @@ test('a part path finds each run with that view, even when the part is missing t
   const second = fence('orders', '%%@view shop "Again"') + fence('db', '%%@view shop.orders')
   const document = value(compileDocument(first + fence('other') + second))
   assert.deepEqual(partsNamed(document, 'shop.orders.api'), [
-    { root: 0, view: 'shop.orders', id: 'api', line: 1 },
-    { root: 2, view: 'shop.orders', id: 'api', line: 18 },
+    { root: 0, view: 'shop.orders', id: 'api', line: 7 },
+    { root: 2, view: 'shop.orders', id: 'api', line: 24 },
   ])
   assert.deepEqual(partsNamed(document, 'diagram.other'), [
     { root: 1, view: 'diagram', id: 'other', line: 13 },
@@ -144,7 +144,7 @@ test('dots inside quoted IDs stay inside their segment and only the view is enco
   const child = fence('line.item --> db', '%%@view "商品"."api.v2"')
   const document = value(compileDocument(root + child))
   assert.deepEqual(partsNamed(document, '"商品"."api.v2"."line.item"'), [
-    { root: 0, view: '%E5%95%86%E5%93%81.api%2Ev2', id: 'line.item', line: 1 },
+    { root: 0, view: '%E5%95%86%E5%93%81.api%2Ev2', id: 'line.item', line: 7 },
   ])
 })
 
