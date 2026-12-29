@@ -243,3 +243,12 @@ test('a plan that names a moved part is refused', () => {
   assert.equal(compiled(source).roots.length, 2)
   assert.deepEqual(refusal(source, 'shop', ['b'], 'x'), ['E_CONFLICT', 'b'])
 })
+
+test('the drawing inside starts where a reader comes in, and nested groups keep their parts', async () => {
+  const source = shop('bus --> ship', 'subgraph g[Work]', 'subgraph h[Retries]', 'ship --> retry', 'end', 'end',
+    'retry --> dead', 'dead --> bus', 'web --> bus')
+  const { markdown, view } = moved(source, 'shop', ['g', 'dead'], 'x')
+  const inside = compiled(markdown).roots[0].views.find(({ path }) => path === view)
+  assert.equal(inside.nodes[0].id, 'bus')
+  assert.deepEqual(inside.nodes.map(({ id, group }) => [id, group]).sort(), [['bus', null], ['dead', null], ['retry', 'h'], ['ship', 'h']])
+})

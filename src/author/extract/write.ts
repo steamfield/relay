@@ -103,9 +103,15 @@ function insideParts(plan: Plan) {
   return members()
 }
 
-function insideLinks(plan: Plan) {
-  return plan.links.filter((link) => link.drawInside)
-    .map(({ original, connector }) => arrow(original.from, connector, original.to))
+/** The first link that leads in from outside. Written before the parts, it makes the drawing start where a reader comes in. */
+const entryOf = ({ links, moved }: Plan) =>
+  links.find(({ drawInside, crossing }) => drawInside && crossing && moved.has(crossing.to))
+
+function insideLines(plan: Plan) {
+  const written = ({ original, connector }: Plan['links'][number]) => arrow(original.from, connector, original.to)
+  const entry = entryOf(plan)
+  const others = plan.links.filter((link) => link.drawInside && link !== entry)
+  return [...(entry ? [written(entry)] : []), ...insideParts(plan), ...others.map(written)]
 }
 
 function parentLinks(plan: Plan) {
@@ -205,7 +211,7 @@ export function writeMove(markdown: string, plan: Plan) {
   const { edits, rules } = graphEdits(markdown, plan, eol)
   const view = join(plan.path, plan.id)
   const indent = ' '.repeat((parent.actions[0]?.range.column ?? 1) - 1)
-  const lines = [...insideParts(plan), ...insideLinks(plan), ...rules, '%%@relay 1', '%%@view ' + spelledPath(view)]
+  const lines = [...insideLines(plan), ...rules, '%%@relay 1', '%%@view ' + spelledPath(view)]
   const [header] = statements
   const opening = header.type === 'Header' && plan.direction !== parent.direction
     ? header.keyword + ' ' + plan.direction : written(plan, header.range)
