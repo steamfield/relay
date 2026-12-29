@@ -1,10 +1,10 @@
 /** Checks the selection and follows each original connector to its place in the two views. */
 import type { FlowEdge, FlowStatementNode } from '@mermaid-js/diagram-flowchart/language'
-import { failure, success, type Result, type Span } from '../../contract.js'
+import { failure, oneLine, success, type Result, type Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
 import { longLabel } from '../../limits.js'
 import type { Block, Document, Root } from '../../markdown/index.js'
-import { join, spelledPath } from '../../paths.js'
+import { join, lastId, spelledPath } from '../../paths.js'
 import type { ParsedView } from '../../source/index.js'
 import { statementsIn, targetsOf } from '../../source/mermaid/clicks.js'
 import { refusal } from '../../source/mermaid/ids.js'
@@ -92,10 +92,16 @@ function selection(parent: ParsedView, { parts, into }: Moving) {
   return success({ moved, group, frame: frame?.id, label, direction })
 }
 
+const nameOf = (view: ParsedView, id: string) =>
+  oneLine([...view.nodes, ...view.groups].find((part) => part.id === id)?.label || id)
+
 function references(document: Document, run: Root, parent: ParsedView, moved: Set<string>) {
   const borrowed = parent.nodes.find((node) => moved.has(node.id) && node.outside)
-  if (borrowed) return failure('E_CONFLICT', borrowed.id + ' belongs to another view.',
+  if (borrowed) return failure('E_CONFLICT', nameOf(parent, borrowed.id) + ' belongs to another view.',
     'Move it in its own view.', { range: borrowed.range })
+  const holder = [...parent.nodes, ...parent.groups].find((part) => moved.has(part.id) && part.inside)
+  if (holder) return failure('E_CONFLICT', nameOf(parent, holder.id) + ' already has a diagram inside.',
+    'Leave this part in its view.', { range: holder.range })
   const paths = new Set([...moved].map((id) => join(parent.path, id)))
   for (const { part, view, range, syntax } of mentionsIn(document, run)) {
     if (!paths.has(part)) continue
@@ -104,13 +110,12 @@ function references(document: Document, run: Root, parent: ParsedView, moved: Se
         'Remove that reference or leave the part here.', { range })
     if (syntax !== 'command') continue
     const action = parent.actions.find((a) => a.range.start <= range.start && a.range.end >= range.end)
-    if (action?.name !== 'kind')
-      return failure('E_CONFLICT', 'This command uses ' + spelledPath(part) + '.',
-        'Remove the command or leave the part here.', { range })
+    if (action?.name === 'kind') continue
+    const step = parent.actions.findLast(({ name, range: { start } }) => name === 'step' && start <= range.start)
+    const place = step ? 'in the step ' + (step.args[1] ?? step.args[0]) : 'by a command'
+    return failure('E_CONFLICT', nameOf(parent, lastId(part)) + ' is used ' + place + ' on line ' + range.line + '.',
+      'Remove that line or leave the part here.', { range })
   }
-  const holder = [...parent.nodes, ...parent.groups].find((part) => moved.has(part.id) && part.inside)
-  if (holder) return failure('E_CONFLICT', holder.id + ' already has a diagram inside.',
-    'Leave this part in its view.', { range: holder.range })
 }
 
 function styles(block: Block, statements: FlowStatementNode[], moved: Set<string>) {

@@ -39,12 +39,19 @@ export function insert(input, { start, end, text, selection }) {
   }
 }
 
-/** Lets Undo and Redo reach the editor while its pane is hidden. On its own, a browser would drop the step. */
-export function undoWhileHidden(input, signal) {
+const editable = 'input:not([type=checkbox]),textarea,[contenteditable]'
+
+/**
+ * Lets Undo and Redo reach the editor while its pane is hidden. On its own, a browser would drop the step.
+ * A field someone is typing in keeps its own Undo, unless `isUntouched` says it still holds what it was given.
+ */
+export function undoWhileHidden(input, isUntouched, signal) {
   document.addEventListener('keydown', (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || !isHidden(input)) return
+    const { target } = event
+    if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey || !isHidden(input)) return
     const key = event.key.toLowerCase()
     if (key !== 'z' && !(key === 'y' && event.ctrlKey)) return
+    if (document.querySelector('dialog[open]') || (target.matches(editable) && !isUntouched(target))) return
     event.preventDefault()
     inEditor(input, () => document.execCommand(key === 'y' || event.shiftKey ? 'redo' : 'undo'))
   }, { signal })

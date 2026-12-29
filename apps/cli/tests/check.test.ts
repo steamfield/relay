@@ -25,7 +25,7 @@ flowchart LR
 const message =
   "Orders is written left to right but drawn top to bottom. It needs 864 px and its column has 640.";
 const repair =
-  "To save 224 px, shorten a name or subtitle, at about 8 px a character: Business rules (up to 36 px), Order intake (up to 21 px), Order writer (up to 19 px). Or take a step out of its longest path.";
+  "It has to lose 224 px, more than shorter text can save. Take a step out of its longest path, or write it as flowchart TB.";
 
 test("check prints nested views before their repairs and only fails warnings in strict mode", async () => {
   const cwd = await folder({ "shop.md": shop });

@@ -16,13 +16,23 @@ export function partsOf(doc, current) {
   return { doc, root, view, choices, blockIndex }
 }
 
+/** Says what happened to the links, which a person can't see in the smaller drawing. */
+function summary({ parts, crossing, merged }) {
+  const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
+  const joined = merged.reduce((sum, { count }) => sum + count, 0)
+  return 'Moved ' + count(parts.length, 'part') + '. ' +
+    (crossing.length ? count(crossing.length, 'link') + ' to the rest now ' + (crossing.length === 1 ? 'goes' : 'go') + ' through the new part.' : 'No links to the rest.') +
+    (joined ? ' ' + joined + ' that looked the same are drawn as ' + merged.length + '.' : '')
+}
+
 /** Apply the selected tool to the revision that supplied the parts. */
 export function editParts({ doc, root, view }, { action, id, label, type, parts }) {
   const part = { root, view: view.path, id }
   if (action === 'rename') return relabelPart(doc, part, label)
   if (action === 'add') return addInside(doc, part, { type })
   const into = { id: partId(view, label), label }
-  return extractParts(doc, { root, view: view.path, parts, into })
+  const moved = extractParts(doc, { root, view: view.path, parts, into })
+  return moved.ok ? { ...moved, landing: { id: into.id, message: summary(moved.value) } } : moved
 }
 
 /** A bare graph borrows its fence from Playground until a second diagram needs it. */

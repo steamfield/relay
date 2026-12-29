@@ -100,7 +100,7 @@ test('a part with a break in its name opens, and its view has the name on one li
 test('what an author is told about a part has its name on one line', async () => {
   const names = ['One long name', 'Another long name', 'A third long name', 'The last long name']
   const chain = names.map((name, i) => `p${i}["${name}<br/>and then some"]`).join(' --> ')
-  const { report } = value(await prepareDocument(fence(chain, '%%@relay 1'), { width: 480 }))
+  const { report } = value(await prepareDocument(fence(chain, '%%@relay 1'), { width: 800 }))
   const [{ code, repair }] = report.diagnostics
   assert.equal(code, 'W_FOLD')
   assert.match(repair, /long name and then some \(up to/)

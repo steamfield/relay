@@ -32,7 +32,8 @@
 .pg-choices label { display:flex; align-items:center; flex:none; color:inherit; min-height:32px; max-width:100%; overflow-wrap:anywhere; cursor:pointer }
 .pg-choices input { accent-color:var(--relay-action); margin:0 2px 0 0 }
 .pg-parts details form { max-width:360px }
-.pg-parts [role=status]:not(:empty) { margin-top:8px; color:var(--relay-failed); overflow-wrap:anywhere }
+.pg-parts [role=status]:not(:empty) { margin-top:8px; overflow-wrap:anywhere }
+.pg-parts [data-problem] { color:var(--relay-failed) }
 .pg-parts :is(input,select,summary):focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
 /* The panel has the selected part's name already, and the drawing needs the room. */
 .pg-parts:not([hidden]) ~ .pg-canvas .relay-trace { display:none }

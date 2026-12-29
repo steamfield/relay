@@ -195,13 +195,92 @@ test('a name of two lines keeps its line break', async (t) => {
   assert.equal(await input.inputValue(), source.replace('[Web<br/>site]', '["Web<br/>shop"]'))
 })
 
-test('looking at parts keeps the ones already ticked to move, and a click ticks one more', async (t) => {
-  const { page, panel, name } = await open(t)
+test('the ticked part follows the list until someone ticks one by hand', async (t) => {
+  const { page, panel, name, part } = await open(t)
+  const ticked = () => panel.getByRole('checkbox', { checked: true }).evaluateAll((all) => all.map((box) => box.value))
   await panel.getByText('Move into its own diagram').click()
-  await panel.getByRole('checkbox', { name: 'Orders' }).check()
+  await part.selectOption({ label: 'Orders' })
+  assert.deepEqual(await ticked(), ['api'])
+  await panel.getByRole('checkbox', { name: 'Website' }).check()
   await page.locator('.pg-article [data-layout]:visible [data-node=db]').click()
   assert.equal(await name.inputValue(), 'Database')
-  assert.equal(await panel.getByRole('checkbox', { checked: true }).count(), 3)
+  assert.deepEqual(await ticked(), ['web', 'api'])
+})
+
+test('a part chosen in the list is the one marked in the drawing', async (t) => {
+  const { page, part } = await open(t)
+  const node = (id) => page.locator(`.pg-article [data-layout]:visible [data-node=${id}]`)
+  await node('web').click()
+  await part.selectOption({ label: 'Database' })
+  await page.locator('.pg-article [data-layout]:visible [data-node=db][data-selected]').waitFor()
+  assert.equal(await node('web').getAttribute('data-selected'), null)
+})
+
+test('a look inside a part keeps the move someone began', async (t) => {
+  const { panel, button } = await open(t, system)
+  await panel.getByText('Move into its own diagram').click()
+  await panel.getByRole('checkbox', { name: 'Database' }).check()
+  await panel.getByLabel('Name of the new part').fill('Store')
+  await button('Explore Orders').first().click()
+  await panel.getByRole('combobox', { name: 'Part', exact: true }).locator('option', { hasText: 'Cart' }).waitFor({ state: 'attached' })
+  await button('Back to Shop').click()
+  await panel.getByRole('checkbox', { name: 'Database' }).waitFor()
+  assert.ok(await panel.getByRole('checkbox', { name: 'Database' }).isChecked())
+  assert.equal(await panel.getByLabel('Name of the new part').inputValue(), 'Store')
+})
+
+test('after a move the panel has the new part and says what became of the links', async (t) => {
+  const { page, panel, button, name } = await open(t)
+  await button('Hide source').click()
+  await panel.getByText('Move into its own diagram').click()
+  await panel.getByRole('checkbox', { name: 'Website' }).uncheck()
+  await panel.getByRole('checkbox', { name: 'Database' }).check()
+  await panel.getByLabel('Name of the new part').fill('Storage')
+  await button('Move').click()
+  await panel.getByText('Moved 1 part. 1 link to the rest now goes through the new part.').waitFor()
+  assert.equal(await name.inputValue(), 'Storage')
+  await page.locator('.pg-article [data-layout]:visible [data-node=storage][data-selected]').waitFor()
+})
+
+test('a part that has a diagram offers to open it', async (t) => {
+  const { page, panel, part, button } = await open(t, system)
+  await part.selectOption({ label: 'Orders' })
+  assert.equal(await panel.getByRole('button', { name: 'Add', exact: true }).isVisible(), false)
+  await button('Open its diagram').click()
+  await page.getByText(/shop.api ·/).waitFor()
+})
+
+test('a refusal names the part and shows its line in a hidden source', async (t) => {
+  const { panel, button, input } = await open(t, shop.replace('%%@relay', 'style web fill:#eee\n%%@relay'))
+  await button('Hide source').click()
+  await panel.getByText('Move into its own diagram').click()
+  await panel.getByLabel('Name of the new part').fill('Front')
+  await button('Move').click()
+  await button('Show line 4').click()
+  assert.ok(await input.isVisible())
+  assert.equal(await input.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd)), 'web')
+})
+
+test('with the source hidden, Undo in a field takes back its typing and not the diagram', async (t) => {
+  const { button, input, name, rename } = await open(t)
+  await button('Hide source').click()
+  await rename('Storefront')
+  await name.focus()
+  await name.press('End')
+  await name.press('s')
+  await name.press(undo)
+  assert.equal(await name.inputValue(), 'Storefront')
+  assert.equal(await input.inputValue(), shop.replace('Website', 'Storefront'))
+})
+
+test('an error right after Add keeps the way to the new diagram until its repair', async (t) => {
+  const { page, button, input, part } = await open(t)
+  await part.selectOption({ label: 'Orders' })
+  await button('Add').click()
+  await input.press('Delete')
+  await page.locator('.pg-foot [data-state=error]').waitFor({ state: 'attached' })
+  await input.pressSequentially('Basket')
+  await page.getByText(/shop.api ·/).waitFor()
 })
 
 test('the arrow keys that follow a link choose its part in the panel', async (t) => {

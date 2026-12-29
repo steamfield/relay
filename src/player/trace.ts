@@ -117,20 +117,26 @@ function list(side: string, hops: Hop[], walk: Walk, last?: string) {
   return row
 }
 
-function choices(selected: Part, walk: Walk, last?: string) {
+function choices(selected: Part, walk: Walk, clear: () => void, last?: string) {
   const group = document.createElement('div')
   group.setAttribute('role', 'group')
   group.setAttribute('aria-label', selected.name)
   const title = document.createElement('strong')
   title.tabIndex = -1
   title.textContent = selected.name
-  group.append(title)
+  const heading = document.createElement('header')
+  heading.append(title, button('Clear', clear))
+  group.append(heading)
   if (selected.from.length) group.append(list('From', selected.from, walk, last))
   // A two-way link appears in both lists. Mark just one way back.
   const marked = selected.from.some((hop) => hop.route === last)
   if (selected.to.length) group.append(list('To', selected.to, walk, marked ? undefined : last))
   return group
 }
+
+/** Tells a page around the figure which part is selected, or that none is. */
+const announce = (map: HTMLElement, id?: string) =>
+  map.dispatchEvent(new CustomEvent('relay-trace', { bubbles: true, detail: id }))
 
 function controls(map: HTMLElement, start: Part) {
   const prompt = map.dataset.follow !== undefined
@@ -149,11 +155,15 @@ function controls(map: HTMLElement, start: Part) {
     if (route) map.dataset.hop = route
     else delete map.dataset.hop
     highlight(map, part, route)
-    panel.replaceChildren(choices(part, walk, route))
+    panel.replaceChildren(choices(part, walk, () => clear(), route))
+    // A list in a short pane would leave no drawing above it.
+    const pane = scrollerOf(map)
+    panel.style.maxHeight = pane ? Math.max(120, pane.clientHeight * 0.4) + 'px' : ''
     panel.scrollTop = 0
     if (fromPanel) panel.querySelector('strong')!.focus({ preventScroll: true })
     status.textContent = fromPanel || restore ? '' : part.name
     center(map, part, restore ? undefined : panel)
+    if (!restore) announce(map, part.id)
   }
 
   function clear(destroy = false) {
@@ -166,6 +176,7 @@ function controls(map: HTMLElement, start: Part) {
     if (prompt) panel.append(entry)
     if (focused) (prompt ? entry : map).focus({ preventScroll: true })
     status.textContent = ''
+    announce(map)
   }
   return { panel, status, walk, clear }
 }
@@ -180,6 +191,12 @@ function listen(
     const id = target.closest<SVGElement>('[data-node]')?.dataset.node
     const part = id && parts.get(id)
     map.focus({ preventScroll: true })
+    if (part) walk(part)
+    else clear()
+  }, { signal })
+  // A page can select a part too, as Playground does from its list.
+  map.addEventListener('relay-select', (event) => {
+    const part = parts.get((event as CustomEvent<string>).detail)
     if (part) walk(part)
     else clear()
   }, { signal })

@@ -204,7 +204,7 @@ Give the first drawing an ID with `%%@view`, or the link won't last. A drawing t
 
 ## Keep each drawing readable
 
-A left-to-right drawing that doesn't fit its column is drawn top to bottom instead. Relay warns you with `W_FOLD`, says how many pixels it needed and lists the names worth shortening. If the names are already short, take a step out of the longest path or move some parts inside another. Phones always get their own layout, so you don't need to plan for them. The exception is a sequence with six or more participants, which scrolls sideways there.
+A left-to-right drawing that doesn't fit its column is drawn top to bottom instead. Relay warns you with `W_FOLD`, says how many pixels it needed and lists the names worth shortening. When shorter text can't save enough, it says so and suggests moving parts into a diagram of their own. Phones always get their own layout, so you don't need to plan for them. The exception is a sequence with six or more participants, which scrolls sideways there.
 
 `W_WIDE` means a drawing is wider than its column and readers will have to scroll. Move some of its parts into a diagram of their own.
 

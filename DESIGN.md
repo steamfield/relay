@@ -431,7 +431,7 @@ Use native buttons with text labels, logical Tab order and Enter or Space activa
 
 A drawing with thirty links can't show all of them clearly at once, so a still flowchart lets a reader take one part at a time. Selecting a part keeps it, its links and the parts at their other ends at full strength, and fades the rest to 0.24, the same as in a step. The link the reader came along is in the action color. Below the drawing, From and To list each connected part with the words on its link.
 
-The list sticks to the bottom of the window with a full border, over the paper color. It takes at most 40% of the height, so the selected part stays in sight above it. The drawing never moves to make room. From 8 links, “Follow a connection” waits under the drawing for readers who wouldn't think to click, and the page keeps its room from the start. A part that opens keeps its button. A story has its own way through, so it doesn't offer this.
+The list sticks to the bottom of the window with a full border, over the paper color. It takes at most 40% of the height, or of the pane that holds the drawing, so the selected part stays in sight above it. Clear beside the part’s name ends it, as Escape and a click on empty space do. The drawing never moves to make room. From 8 links, “Follow a connection” waits under the drawing for readers who wouldn't think to click, and the page keeps its room from the start. A part that opens keeps its button. A story has its own way through, so it doesn't offer this.
 
 ## Reader, Playground and editor contexts
 

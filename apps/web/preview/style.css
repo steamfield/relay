@@ -1,7 +1,9 @@
 /* Let messages take their own space above both panes. */
 body { display:flex; flex-direction:column; height:100dvh }
 .shell { flex:none; height:auto; min-height:var(--bar-height) }
-#name { overflow-wrap:anywhere }
+header .brand { flex:none }
+/* A long path loses its start, since the name of the file is at the end. */
+#name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl }
 #files { min-width:0; background:var(--relay-paper) }
 #theme { margin-left:auto; flex:none }
 #connection:not(:empty), #problem, #conflict {

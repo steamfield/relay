@@ -6,10 +6,18 @@ import type { ParsedView } from '../source/index.js'
 /** Roughly how much narrower a part gets for each character taken off its longest line. */
 const CHARACTER = 8
 
+/** With fewer parts than this, a drawing has nothing to put into another one. */
+const FEW = 8
+
 /** How many parts a warning suggests shortening. */
 const SUGGESTIONS = 3
 
-function shorten(view: View, savings: Saving[], labels: number, extra: number) {
+function shorten(view: View, savings: Saving[], labels: number, extra: number, upright: string) {
+  const most = savings.reduce((sum, { saves }) => sum + saves, labels)
+  if (most < extra)
+    return 'It has to lose ' + extra + ' px, more than shorter text can save. ' +
+      (view.nodes.length < FEW ? 'Take a step out of its longest path' : 'Move some of its parts into a diagram of their own') +
+      ', or write it as ' + upright + '.'
   const step = (labels ? 'Shorten its link labels (up to ' + labels + ' px). Or t' : 'T') + 'ake a step out of its longest path.'
   if (!savings.length) return 'It has to lose ' + extra + ' px. ' + step
   const names = new Map(view.nodes.map((n) => [n.id, oneLine(n.label)]))
@@ -65,6 +73,6 @@ export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnosti
   return warning(
     'W_FOLD',
     turned + ' It needs ' + (fit.atLeast ? 'at least ' : '') + fit.needs + ' px and its column has ' + width + '.',
-    shorten(view, fit.savings, fit.labels, fit.needs - width),
+    shorten(view, fit.savings, fit.labels, fit.needs - width, upright),
   )
 }

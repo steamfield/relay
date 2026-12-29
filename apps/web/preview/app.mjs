@@ -166,7 +166,11 @@ async function start() {
   const list = await api.list()
   if (list.problem) return problem(list.problem)
   for (const { id, name } of list.files) files.add(new Option(name, id))
-  if (list.files.length === 1) get('name').textContent = list.files[0].name
+  if (list.files.length === 1) {
+    const path = document.createElement('bdi')
+    path.textContent = get('name').title = list.files[0].name
+    get('name').append(path)
+  }
   else {
     get('name').hidden = true
     files.hidden = false

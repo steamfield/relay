@@ -38,7 +38,7 @@ test('a nested document reads as a tree, then where a drawing turned and how to 
   assert.match(outer, /^ {2}shop +3 parts +\d+ x \d+ +phone \d+ x \d+ of 328$/)
   assert.match(inner, /^ {4}shop\.orders +3 parts +\d+ x \d+ +phone \d+ x \d+ of 328 +turned, needs \d+$/)
   assert.match(warning, /^shop\.md:16 warning W_FOLD Orders is written left to right but drawn top to bottom\./)
-  assert.match(repair, /^ {2}To save \d+ px, shorten a name or subtitle, .*Business rules/)
+  assert.match(repair, /^ {2}It has to lose \d+ px, more than shorter text can save\. Take a step out/)
   assert.deepEqual(rest, [])
 })
 
@@ -104,7 +104,7 @@ test('text puts all errors before the first 20 warnings and leaves every finding
     ...errors.map((line) => `many.md:${line} error E_REFERENCE Unknown node nobody.\n  Use one of: A, B.`),
     ...warnings.slice(0, 20).map(
       (line) => `many.md:${line} warning W_FOLD Turn is written left to right but drawn top to bottom. ` +
-        'It needs 724 px and its column has 480.\n  It has to lose 244 px. Take a step out of its longest path.',
+        'It needs 724 px and its column has 480.\n  It has to lose 244 px, more than shorter text can save. Take a step out of its longest path, or write it as flowchart TB.',
     ),
     'and 5 more warnings.',
   ])

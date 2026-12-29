@@ -52,7 +52,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
   const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
   const input = ui.input
-  const parts = mountParts(ui, change)
+  const parts = mountParts(ui, { change, show: (range) => (showSource(true), jump(range)) })
   if (onSave) {
     ui.save.removeAttribute('aria-label')
     ui.save.title = 'Save'
@@ -235,8 +235,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       : parsed
     if (version !== sequence || destroyed) return
     draft.opening = undefined
-    if (result.ok) draft.destination = undefined
     finish(result, loaded.value)
+    // An error in the new diagram keeps it off the screen, so opening it waits for the repair.
+    if (draft.report.valid || reader.current()?.view.path === draft.destination?.path) draft.destination = undefined
     if (notice) announce(notice)
   }
 

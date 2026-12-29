@@ -130,3 +130,9 @@ test('a name in settings keeps its quotes, where a bare one could be read as som
   const source = flow('a@{ shape: rect, label: Old } --> b[Bank]')
   assert.match(value(relabel(source, 'a', 'true')).markdown, /label: "true"/)
 })
+
+test('a name in single quotes can change, and can have an apostrophe', () => {
+  const source = flow("a@{ shape: rect, label: 'Old' } --> b[Bank]")
+  const { markdown } = value(relabel(source, 'a', "Bob's shop"))
+  assert.match(markdown, /label: 'Bob#39;s shop'/)
+})

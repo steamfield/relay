@@ -246,3 +246,10 @@ test('a class as wide as its field needs isn’t told to shorten its name', asyn
   assert.equal(code, 'W_FOLD')
   assert.doesNotMatch(repair, /Buyer/)
 })
+
+test('a large drawing that shorter text can’t save is told to move parts out', async () => {
+  const names = Array.from({ length: 9 }, (_, i) => `p${i}[Step ${i}]`)
+  const source = ['```mermaid', 'flowchart LR', names.join(' --> '), '%%@relay 1', '```', ''].join('\n')
+  const { report } = value(await prepareDocument(source, { width: 640 }))
+  assert.match(report.diagnostics[0].repair, /Move some of its parts into a diagram of their own, or write it as flowchart TB\.$/)
+})
