@@ -113,6 +113,10 @@ export function resolveGroups(
   }
   return [
     ...ignored(labels, 'Relay ignores the group label', 'Edit the title on the subgraph line.'),
-    ...ignored(duplicates, 'Relay ignores repeated membership', 'Keep the part in its first group.'),
+    ...ignored(
+      duplicates,
+      'Relay ignores repeated membership',
+      'Keep each part in the group it is in first, and write links between groups after the last group.',
+    ),
   ]
 }

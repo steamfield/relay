@@ -152,6 +152,16 @@ test('16 groups keep their four levels in both drawings', async () => {
   }
 })
 
+test('a long pipeline with returns reads from the first stage to the last', async () => {
+  const returns = lines(20, (i) => `p${49 - i} --> p${i}`)
+  const scene = value(await compile(chart(chain(50) + '\n' + returns)))
+  for (const drawing of Object.values(scene.layouts)) {
+    clear(scene, drawing)
+    const top = (i) => drawing.boxes.find(({ id }) => id === 'p' + i).y
+    for (let i = 1; i < 50; i++) assert.ok(top(i - 1) < top(i), 'stage ' + i)
+  }
+})
+
 test('ten extra layers cost no visible parts and a chain stops at the first fit', async () => {
   const scene = value(await compile(chart(chain(60, 10))))
   assert.deepEqual([scene.nodes.length, scene.edges.length], [60, 59])
@@ -248,16 +258,16 @@ for (const [what, body] of [['25 parts', parts(25)], ['41 links', links(41)], ['
   })
 }
 
-// Both layouts on scaffold a0d211c2. Solve counts are bookkeeping, not pixels.
+// Both layouts on scaffold a0d211c2, with cycles broken depth first. Solve counts are bookkeeping, not pixels.
 for (const [what, body, hash] of [
   ['22 parts and 40 links', links(40) + '\n' + lines(7, (i) => 'z' + i),
     '96b75618f96ea9ca4ec37a36a0f76d1d5a6f705a39122d27cea44f450219656a'],
   ['23 parts with cycles', lines(40, (i) => 'p' + (i % 23) + ' --> p' + ((i * 7 + 3) % 23)),
-    'e3d986b020ff555d873c07fdd4ab118a88f44786fca7e9dee895e2e9966b76f5'],
+    'ca90f66d9f2f3f200a192fa8f2772492694df844ecb629f3e65c024153f96199'],
   ['24 parts in a fan', fan(23),
     '7003f1ab5700148a34e890c9639d19ec80ca4057e54e22c6cbd27b8384445dfc'],
 ]) {
-  test(what + ' keep the scaffold geometry', async () => {
+  test(what + ' keep their geometry', async () => {
     const { layouts } = value(await compile(chart(body)))
     const geometry = JSON.stringify(layouts, (key, field) => key === 'solves' ? undefined : field)
     assert.equal(createHash('sha256').update(geometry).digest('hex'), hash)
