@@ -1,9 +1,11 @@
-/** The MCP server's four tools. Plain promises, and nothing here touches the computer it runs on. */
+/** The MCP server's tools. Plain promises, and nothing here touches the computer it runs on. */
 
 import { McpServer } from "@modelcontextprotocol/server";
 import { checkMarkdown, describe } from "@steamfield/relay/author";
+import { compileDocument } from "@steamfield/relay/markdown";
 import { parse } from "@steamfield/relay/source";
 import { z } from "zod";
+import { editDocument, insideTypes, type Request } from "../core/edits";
 import { themeNames, themesInWords } from "../core/themes";
 import { type Topic, topicNames } from "../guide/topics";
 import { draw, type Painter } from "./draw";
@@ -38,6 +40,64 @@ function requireFence(source: string) {
   const end = source.endsWith("\n") ? "" : "\n";
   throw new Refused(
     `Put the diagram in a mermaid fence. Use this Markdown:\n\n\`\`\`mermaid\n${source}${end}\`\`\``,
+  );
+}
+
+const line = z
+  .int()
+  .positive()
+  .optional()
+  .describe("The line the diagram starts on, when two have the same path");
+
+/** @throws {Refused} When the document or requested edit cannot be read. */
+async function edit(asked: Request & { markdown: string }) {
+  requireFence(asked.markdown);
+  const document = accepted(compileDocument(asked.markdown, { mode: "warn" }));
+  const change = await editDocument(document, "The document", asked);
+  if ("ambiguous" in change)
+    throw new Refused(`${change.ambiguous} Pass the line of the one you mean.`);
+  const { markdown, report } = accepted(change);
+  return { text: markdown, report };
+}
+
+function registerEdits(server: McpServer, log: Deps["log"]) {
+  server.registerTool(
+    "extract_parts",
+    {
+      title: "Move parts into a new diagram",
+      description:
+        "When one drawing holds more than a reader can follow, move parts of a flowchart into their own diagram. Returns the edited document and the links that changed.",
+      inputSchema: z.strictObject({
+        markdown,
+        view: z.string().describe("The path of the flowchart, such as shop.orders"),
+        parts: z.array(z.string()).min(1).describe("IDs of parts or groups to move"),
+        id: z.string().describe("The ID of the new part"),
+        label: z.string().optional().describe("The name to show on the new part"),
+        line,
+      }),
+      annotations,
+    },
+    (asked) => runTool(log, "extract_parts", () => edit(asked)),
+  );
+  server.registerTool(
+    "add_diagram_inside",
+    {
+      title: "Add a diagram inside a part",
+      description:
+        "Explain what one part does with a diagram inside it. Returns the edited document and the words to replace.",
+      inputSchema: z.strictObject({
+        markdown,
+        part: z.string().describe("The path of the part, such as shop.orders"),
+        type: z.enum(insideTypes),
+        neighbors: z
+          .array(z.string())
+          .optional()
+          .describe("Linked IDs to include. Pass [] for none"),
+        line,
+      }),
+      annotations,
+    },
+    (asked) => runTool(log, "add_diagram_inside", () => edit(asked)),
   );
 }
 
@@ -126,5 +186,6 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     },
     (asked) => runTool(log, "rename_part", () => rename(asked)),
   );
+  registerEdits(server, log);
   return server;
 }

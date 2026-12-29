@@ -245,7 +245,7 @@ One set of edits, three ways in: the command, MCP and a panel in Playground and 
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/mcp/, apps/cli/src/cli.ts, apps/cli/src/errors.ts, apps/cli/src/usage.ts | contracts, apps/cli/src/core/rename.ts | apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | gpt-6.3-astra | running | deliver/complex-systems-3a | its tests, lint and typecheck pass |
+| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/mcp/, apps/cli/src/cli.ts, apps/cli/src/errors.ts, apps/cli/src/usage.ts | contracts, apps/cli/src/core/rename.ts | apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | gpt-6.3-astra | merged | deliver/complex-systems-3a | its tests, lint and typecheck pass |
 | b | M | apps/web/playground/, apps/web/preview/, tests/playground-edits-more.test.mjs | contracts, apps/web/playground/source.mjs | tests/playground-edits.test.mjs | gpt-6.3-astra | running | deliver/complex-systems-3b | its tests pass |
 
 Test cases:

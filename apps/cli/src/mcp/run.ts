@@ -13,6 +13,8 @@ export interface CallRecord {
 export interface Answer {
   isError?: true;
   text: string;
+  /** Follows an edited document in a second text block. */
+  report?: string;
   structured?: object;
   /** A PNG. */
   image?: Uint8Array;
@@ -30,8 +32,9 @@ export function accepted<A>(result: Result<A>): A {
   throw first ? refusal(first) : new Error("The library refused this without saying why.");
 }
 
-function contentOf({ text, image }: Answer): CallToolResult["content"] {
+function contentOf({ text, report, image }: Answer): CallToolResult["content"] {
   const words = { type: "text", text } as const;
+  if (report) return [words, { type: "text", text: report }];
   if (!image) return [words];
   const data = Buffer.from(image).toString("base64");
   return [{ type: "image", data, mimeType: "image/png" }, words];

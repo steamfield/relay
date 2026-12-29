@@ -23,6 +23,8 @@ export class BrowserMissing extends Schema.TaggedError<BrowserMissing>()(
 export class BrowserFailed extends Schema.TaggedError<BrowserFailed>()("BrowserFailed", fields) {}
 export class OpenFailed extends Schema.TaggedError<OpenFailed>()("OpenFailed", fields) {}
 export class RenameRefused extends Schema.TaggedError<RenameRefused>()("RenameRefused", fields) {}
+/** The document cannot be split or extended as requested. */
+export class EditRefused extends Schema.TaggedError<EditRefused>()("EditRefused", fields) {}
 export class Ambiguous extends Schema.TaggedError<Ambiguous>()("Ambiguous", fields) {}
 export class NoPlayground extends Schema.TaggedError<NoPlayground>()("NoPlayground", fields) {}
 export class NotLinkable extends Schema.TaggedError<NotLinkable>()("NotLinkable", fields) {}
@@ -42,6 +44,7 @@ const errorClasses = [
   BrowserFailed,
   OpenFailed,
   RenameRefused,
+  EditRefused,
   Ambiguous,
   NoPlayground,
   NotLinkable,
@@ -61,6 +64,7 @@ export const exitCodes = {
   BrowserFailed: 2,
   OpenFailed: 2,
   RenameRefused: 1,
+  EditRefused: 1,
   Ambiguous: 2,
   NoPlayground: 2,
   NotLinkable: 1,

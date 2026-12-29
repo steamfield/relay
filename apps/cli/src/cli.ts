@@ -3,6 +3,7 @@
 import { Effect } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 import { checkCommand } from "./commands/check";
+import { addCommand, extractCommand } from "./commands/edits";
 import { guideCommand } from "./commands/guide";
 import { linkCommand } from "./commands/link";
 import { mcpCommand } from "./commands/mcp";
@@ -29,6 +30,8 @@ export const cli = Command.make("relay").pipe(
     guideCommand,
     sheetCommand,
     renameCommand,
+    extractCommand,
+    addCommand,
     linkCommand,
     openCommand,
     previewCommand,

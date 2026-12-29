@@ -12,6 +12,8 @@ const commands: Record<string, string> = {
   preview: `<file|folder|pattern>... [--port <n>] [--no-open] ${theme} [--json]`,
   sheet: `<file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] ${theme} [--json]`,
   rename: "<file> <path.to.part> <new-id> [--line <n>] [--json]",
+  extract: '<file> <view> --parts a,b --id x [--label "X"] [--line <n>] [--json]',
+  add: "<file> <path.to.part> --type <type> [--neighbors a,b|none] [--line <n>] [--json]",
   link: `<file> ${start} [--json]`,
   open: `<file> ${start} [--json]`,
   "skill install": "[--project] [--force] [--print] [--json]",
