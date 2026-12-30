@@ -20,5 +20,5 @@ export const check = Effect.fn("check")(function* (options: {
     unusable,
   );
   const passed = summary.valid && !(options.strict && summary.findings.length > 0);
-  yield* output.result({ file: name, ...summary }, describe(name, summary), passed ? 0 : 1);
+  yield* output.result({ file: name, passed, ...summary }, describe(name, summary), passed ? 0 : 1);
 });

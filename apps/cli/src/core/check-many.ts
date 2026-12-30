@@ -13,6 +13,9 @@ type Entry = { file: string } & (
   | { error: { message: string; repair: string; diagnostic?: string } }
 );
 
+const noDiagrams =
+  "No recognized diagrams found. Check the paths or add a mermaid fence with a diagram Relay draws.";
+
 const readSummary = Effect.fnUntraced(function* (file: string, width: number) {
   const { markdown } = yield* (yield* Source).read(file);
   const { checkMarkdown } = yield* author;
@@ -46,11 +49,17 @@ function report(files: Entry[]) {
       else totals.warnings++;
     }
   }
-  return { version: 1, valid: hasDiagram && !totals.errors, files, totals };
+  return {
+    version: 1,
+    valid: hasDiagram && !totals.errors,
+    ...(!hasDiagram && !totals.errors && { message: noDiagrams }),
+    files,
+    totals,
+  };
 }
 
 function describeMany(
-  { files, totals }: ReturnType<typeof report>,
+  { files, totals, message }: ReturnType<typeof report>,
   describe: typeof import("@steamfield/relay/author").describe,
 ) {
   const lines: string[] = [];
@@ -58,6 +67,7 @@ function describeMany(
     if ("error" in entry) lines.push(`${entry.file}: ${entry.error.message} ${entry.error.repair}`);
     else if (entry.findings.length || entry.skipped.length) lines.push(describe(entry.file, entry));
   }
+  if (message) lines.push(message);
   const counts = Object.entries(totals).map(
     ([word, count]) => `${count} ${count === 1 ? word.slice(0, -1) : word}`,
   );
@@ -85,5 +95,9 @@ export const checkMany = Effect.fn("checkMany")(function* (options: {
   const summary = report(files);
   const passed = summary.valid && !(options.strict && summary.totals.warnings);
   const { describe } = yield* author;
-  yield* (yield* Output).result(summary, describeMany(summary, describe), passed ? 0 : 1);
+  yield* (yield* Output).result(
+    { passed, ...summary },
+    describeMany(summary, describe),
+    passed ? 0 : 1,
+  );
 });
