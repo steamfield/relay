@@ -38,6 +38,7 @@ test.each([
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toEqual({
       ok: true,
+      passed: !marked,
       file,
       version: 1,
       phoneWidth: 328,
@@ -61,7 +62,10 @@ test.each([
       parts: 0,
       findings: [expect.objectContaining({ code, severity: marked ? "error" : "warning" })],
     });
-    if (!marked) expect(await relay([...args, "--strict"], { cwd })).toEqual({ ...run, code: 1 });
+    const strict = await relay([...args, "--strict"], { cwd });
+    expect(strict.code).toBe(1);
+    expect(strict.stderr).toBe("");
+    expect(JSON.parse(strict.stdout)).toEqual({ ...JSON.parse(run.stdout), passed: false });
   }
 });
 

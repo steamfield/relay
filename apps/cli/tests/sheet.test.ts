@@ -59,6 +59,8 @@ test("the shop page and the saved PNG headers agree with every reported picture"
   expect(report).toMatchObject({
     ok: true,
     valid: true,
+    passed: true,
+    pngRequested: true,
     file: "shop.md",
     page: "drawings/index.html",
     column: 1088,
@@ -168,6 +170,7 @@ test("a broken diagram still leaves a page with the good drawing at the requeste
   expect(JSON.parse(run.stdout)).toMatchObject({
     ok: true,
     valid: false,
+    passed: false,
     file: "stdin",
     column: 560,
     parts: 2,
@@ -255,4 +258,36 @@ test("sheet reports the phone width and the fences it left off the page", async 
     stdout:
       "stdin: 1 diagram, 2 parts, checked for a 1088 px column\n\n  good   2 parts   404 x 72   phone 224 x 72 of 328\n\nstdin:7 skipped C4Context. Relay doesn’t draw this type of diagram.\n\nout/index.html\n",
   });
+});
+
+test("an empty PNG request reports that an existing picture was left alone", async () => {
+  const cwd = await folder();
+  await mkdir(join(cwd, "out"));
+  const png = join(cwd, "out/diagram.png");
+  await writeFile(png, "old picture");
+  const input = { cwd, stdin: "~~~mermaid\nflowchart LR\nA -->\n~~~" };
+  const message = "No PNGs were written. Existing PNGs are unchanged.";
+  const run = await relay([...args, "--png"], input);
+  expect(run.code).toBe(1);
+  expect(run.stdout).toContain(message);
+  expect(run.stdout).toContain("E_SYNTAX");
+  expect(await readFile(png, "utf8")).toBe("old picture");
+  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain("no diagrams to show");
+  const json = await relay([...args, "--png", "--json"], input);
+  expect(json.code).toBe(1);
+  expect(JSON.parse(json.stdout)).toMatchObject({
+    valid: true,
+    pngRequested: true,
+    passed: false,
+    pictures: [],
+    pngMessage: message,
+  });
+  const html = await relay([...args, "--json"], input);
+  expect(html.code).toBe(0);
+  expect(JSON.parse(html.stdout)).toMatchObject({
+    passed: true,
+    pngRequested: false,
+    pictures: [],
+  });
+  expect(JSON.parse(html.stdout)).not.toHaveProperty("pngMessage");
 });

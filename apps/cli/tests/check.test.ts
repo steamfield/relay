@@ -52,6 +52,7 @@ test("JSON keeps the view tree and offsets including the BOM and CRLFs through a
   const range = { start: 292, end: 303, line: 16, column: 11, endColumn: 22 };
   expect(JSON.parse(stdout)).toEqual({
     ok: true,
+    passed: true,
     file: "my shop.md",
     version: 1,
     phoneWidth: 328,
@@ -130,6 +131,7 @@ shop.md:17 error E_REFERENCE Missing parent view shop.
   expect(status).toEqual({ code: 1, stderr: "" });
   expect(JSON.parse(stdout)).toEqual({
     ok: true,
+    passed: false,
     file: "shop.md",
     version: 1,
     phoneWidth: 328,
@@ -182,6 +184,7 @@ test("a document without a Relay diagram on stdin needs fixing", async () => {
   expect(status).toEqual({ code: 1, stderr: "" });
   expect(JSON.parse(stdout)).toEqual({
     ok: true,
+    passed: false,
     file: "stdin",
     version: 1,
     phoneWidth: 328,
@@ -300,6 +303,7 @@ test("check lists unsupported fences on stdin in source order", async () => {
   expect(printed).toMatchObject({ code: 0, stderr: "" });
   expect(JSON.parse(printed.stdout)).toMatchObject({
     ok: true,
+    passed: true,
     valid: true,
     findings: [],
     phoneWidth: 328,

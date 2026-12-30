@@ -106,6 +106,8 @@ Replace the two names with `.` for the current folder or `"docs/**/*.md"` for fi
 | 1 | There was an error, no recognized diagram in the selection, or a warning with `--strict`. In a batch, Relay reports unreadable files and continues checking the others. |
 | 2 | Relay couldn't run the check. A missing path or a pattern that matches nothing stops the whole run before any checks. An unreadable file named on its own also gives 2. |
 
+With `check --json`, read `passed` to see whether the check passed, including `--strict`. The field `ok` says Relay produced a report. The field `valid` allows warnings, so a strict check can have `valid: true` and `passed: false`. If a folder contains only prose, Relay explains why the check failed once, alongside the totals.
+
 Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open`, `rename`, `extract` or `add`. The last three then print the edited Markdown instead of saving it.
 
 For `check` and `sheet`, `--width 720` sets the column width in pixels. Use a whole number from 480 to 1088. The default is 1088. Add `--json` for one JSON object, `--help` (`-h`) for help or `--version` (`-v`) for the version.
@@ -124,7 +126,7 @@ Open the address your terminal prints. The port and token above are examples. Le
 
 Change Website in the browser and watch the drawing update. Press Ctrl-S or Command-S to save to `shop.md`. Change it back and save again to follow the examples below.
 
-If an agent edits the file on disk, the page follows along. If you both made changes, Relay stops the save. **Take the file's** replaces your edits with the disk version. **Keep mine** keeps your edits in the browser. Save again to write them. If the file disappears, use **Copy text** to keep your work.
+If an agent edits the file on disk, the page follows along. If you both made changes, Relay stops the save. Choose **View disk version** to read the other copy without changing your draft. **Take the file's** replaces your draft immediately. **Keep mine** keeps your draft in the browser. The next save replaces the whole file on disk with that draft. If the file disappears, use **Copy text** to keep your work.
 
 You can pass several files, folders or quoted patterns and pick a file on the page. Relay selects up to 200 files at startup. Folders and patterns select files with diagrams. Name a file directly to start without a diagram. **Copy reference** gives you a reference to the view on screen.
 
@@ -149,6 +151,8 @@ drawings/shop.orders.png
 
 `index.html` has every diagram in the file on one page. `--phone` draws them as a phone shows them, and `--mode dark` uses the dark colors. The default is `--mode light`. `--theme press` draws them in another look, also with `preview`. [Pick a theme](themes.md) has the five names.
 
+If you ask for `--png` and Relay has no drawings to save, it writes the HTML report and exits with code 1. Any PNGs already in the folder are unchanged. With `--json`, `passed` matches the exit status just as it does for `check`. The field `pngRequested` tells you whether you asked for pictures and `pictures` lists the ones written by this run. If you asked for pictures and there were no drawings, `pngMessage` explains why the list is empty.
+
 The pictures need Chrome or Edge. If yours is somewhere unusual, set `CHROME_PATH` to it, or leave out `--png` to get only the page. Nobody has tried the pictures on Windows yet.
 
 ## Rename a part
@@ -160,6 +164,8 @@ npx -y @steamfield/relay rename shop.md shop.orders purchases
 ```text
 Renamed shop.orders to purchases in 4 places.
 ```
+
+For a diagram without a `%%@view` line, use `diagram` as the path. For example, `npx -y @steamfield/relay rename parcel.md diagram.shop store` changes the ID of Shop in the first example.
 
 If two diagrams have the same path, add `--line 3` for the one whose fence starts on line 3. The first name is the path of the diagram, a dot and the part's ID. The ID changes in links, commands, view paths and connected diagrams. Labels and captions stay as you wrote them. If the new ID is taken, or one of those diagrams has an error, Relay says why and leaves the file alone.
 

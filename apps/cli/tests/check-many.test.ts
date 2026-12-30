@@ -71,6 +71,7 @@ test("JSON lists empty and oversized files with their own outcomes", async () =>
   expect(status).toEqual({ code: 1, stderr: "" });
   expect(JSON.parse(stdout)).toEqual({
     ok: true,
+    passed: false,
     version: 1,
     valid: false,
     files: [
@@ -100,12 +101,16 @@ test("JSON lists empty and oversized files with their own outcomes", async () =>
 });
 
 test("a folder of prose fails without listing each file", async () => {
-  const cwd = await folder({ "notes.md": "# Notes" });
+  const cwd = await folder({ "notes.md": "# Notes", "more.md": "More" });
+  const message =
+    "No recognized diagrams found. Check the paths or add a mermaid fence with a diagram Relay draws.";
   expect(await relay(["check", "."], { cwd })).toEqual({
     code: 1,
     stderr: "",
-    stdout: "1 file, 0 diagrams, 0 errors, 0 warnings.\n",
+    stdout: `${message}\n\n2 files, 0 diagrams, 0 errors, 0 warnings.\n`,
   });
+  const report = await relay(["check", ".", "--json"], { cwd });
+  expect(JSON.parse(report.stdout)).toMatchObject({ passed: false, message });
 });
 
 test.each([
@@ -233,3 +238,22 @@ test("a folder lists skipped fences even without findings", async () => {
       "mixed.md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72 of 328\n\nmixed.md:5 skipped architecture-beta. Relay doesn’t draw this type of diagram.\n\n1 file, 1 diagram, 0 errors, 0 warnings.\n",
   });
 });
+
+test.each([
+  [ordinary, true, true],
+  [broken, true, false],
+  [broken.replace("a[Shop", "%%@relay 1\na[Shop"), false, false],
+])(
+  "JSON reports the check outcome for stdin and folders with %s",
+  async (stdin, normal, strict) => {
+    const cwd = await folder({ "file.md": stdin, "notes.md": "# Notes" });
+    for (const path of ["-", "."]) {
+      for (const flags of [[], ["--strict"]]) {
+        const run = await relay(["check", path, "--json", ...flags], { cwd, stdin });
+        const passed = flags.length ? strict : normal;
+        expect(run.code).toBe(passed ? 0 : 1);
+        expect(JSON.parse(run.stdout)).toMatchObject({ ok: true, passed, valid: normal });
+      }
+    }
+  },
+);

@@ -226,3 +226,35 @@ test("columns count from the start of the line when lines end with carriage retu
     edits: [{ line: 3, column: 1, from: "A", to: "C" }],
   });
 });
+
+test("a bare part ID gets a usable path and the lines of both unnamed diagrams", async () => {
+  const source = "~~~mermaid\nflowchart LR\nshop --> courier\n~~~\n".repeat(2);
+  const cwd = await folder({ "a.md": source });
+  const run = await relay(["rename", "a.md", "shop", "store"], { cwd });
+  expect(run.code).toBe(1);
+  expect(run.stderr).toContain("diagram.shop");
+  expect(run.stderr).toMatch(/1 and 5/);
+  expect(run.stderr).toContain("--line");
+  expect(await readFile(join(cwd, "a.md"), "utf8")).toBe(source);
+});
+
+test("rename suggests only real parts and spells quoted view names", async () => {
+  const stdin = `${marked}\n\nNext\n\n${marked.replace("%%@relay 1", '%%@relay 1\n%%@view "api.v2"')}`;
+  const { stderr } = await relay(["rename", "-", "A", "X"], { stdin });
+  expect(stderr).toContain("diagram.A");
+  expect(stderr).toContain('"api.v2".A');
+  const typo = await relay(["rename", "-", "missing", "X"], { stdin });
+  expect(typo.stderr).toContain("diagram");
+  expect(typo.stderr).toContain('"api.v2"');
+  expect(typo.stderr).not.toContain("diagram.missing");
+});
+
+test.each([
+  ["# Notes", /mermaid fence/i],
+  [`${plain}\n~~~mermaid\nflowchart LR\nA[Shop\n%%@relay 1\n~~~`, /Unclosed node label/],
+])("rename explains why there is no usable path in %s", async (stdin, reason) => {
+  const run = await relay(["rename", "-", "A", "X"], { stdin });
+  expect(run.code).toBe(1);
+  expect(run.stderr).toMatch(reason);
+  expect(run.stderr).not.toContain("diagram.A");
+});

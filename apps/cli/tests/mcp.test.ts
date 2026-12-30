@@ -261,11 +261,6 @@ test.each([
   ],
   [
     "rename_part",
-    { markdown: shop, part: '"\ud800".A', new_id: "B" },
-    'The document has no part "\ufffd".A. Write a part as its diagram’s path, a dot and its ID, such as shop.orders.',
-  ],
-  [
-    "rename_part",
     { markdown: shop, part: "shop.A", new_id: "B" },
     "The ID B already means another part in or around shop. Choose an ID that neither this view nor the one around it uses.",
   ],
@@ -432,4 +427,35 @@ test("a skipped fence doesn't hide the lines that resolve an ambiguous name", as
     words(expect.stringContaining("Use the line of the one you mean: line 1, line 10.")),
   ]);
   expect(answer.structuredContent).toMatchObject({ skipped: [{ ...leftOut, block: 2, line: 7 }] });
+});
+
+test("rename_part gives a usable path for an unnamed view in the text reply", async () => {
+  const { call } = await connect();
+  const args = { markdown: story, part: "X", new_id: "Store" };
+  const reply = await call("rename_part", args, "refused");
+  expect(reply).toMatchObject({
+    isError: true,
+    content: [{ type: "text", text: expect.stringContaining("diagram.X") }],
+  });
+});
+
+test.each([
+  ["# Notes", /mermaid fence/i],
+  ["~~~mermaid\nflowchart LR\nA[Shop\n%%@relay 1\n~~~", /Unclosed node label/],
+])("rename_part explains missing diagrams in %s", async (markdown, reason) => {
+  const { call } = await connect();
+  const args = { markdown, part: "A", new_id: "X" };
+  expect(await call("rename_part", args, "refused")).toMatchObject({
+    isError: true,
+    content: [{ type: "text", text: expect.stringMatching(reason) }],
+  });
+});
+
+test("a malformed part path gives a readable error and a real view name", async () => {
+  const { call } = await connect();
+  const args = { markdown: shop, part: '"\ud800".A', new_id: "B" };
+  expect(await call("rename_part", args, "refused")).toMatchObject({
+    isError: true,
+    content: [{ type: "text", text: expect.stringMatching(/has no part "\ufffd"\.A\..*shop/) }],
+  });
 });
