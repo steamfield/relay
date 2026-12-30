@@ -23,6 +23,14 @@ interface Asked {
   mode: "light" | "dark";
 }
 
+const noPngs = "No PNGs were written. Existing PNGs are unchanged.";
+
+/** Decides whether the command did what was asked, which a valid document alone doesn't settle. */
+function outcomeOf(valid: boolean, pngRequested: boolean, pictureCount: number) {
+  const pngMessage = pngRequested && pictureCount === 0 ? noPngs : undefined;
+  return { passed: valid && !pngMessage, pngRequested, ...(pngMessage && { pngMessage }) };
+}
+
 const browserFailed = (page: string, total: number, error: CaptureError) =>
   new BrowserFailed({
     message: `${browserStopped(error)}, after ${error.saved} of ${total} pictures. The page is at ${page}.`,
@@ -120,10 +128,12 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
     height,
   }));
   const summary = summarize(prepared);
+  const outcome = outcomeOf(summary.valid, asked.png, pictures.length);
   const files = [page, ...saved.map(({ file }) => file)].join("\n");
+  const report = [describe(name, summary), outcome.pngMessage, files].filter(Boolean).join("\n\n");
   yield* output.result(
-    { file: name, ...summary, page, pictures: saved },
-    `${describe(name, summary)}\n\n${files}`,
-    summary.valid ? 0 : 1,
+    { file: name, ...outcome, ...summary, page, pictures: saved },
+    report,
+    outcome.passed ? 0 : 1,
   );
 });
