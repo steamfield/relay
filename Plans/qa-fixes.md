@@ -31,7 +31,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/core/choose-part.ts, apps/cli/src/core/rename.ts, apps/cli/src/mcp/rename.ts | apps/cli/src/core/edits.ts | apps/cli/tests/rename.test.ts, apps/cli/tests/mcp.test.ts, apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | opus | running | t3/lane-one-a-implementation | Both callers explain paths |
+| a | M | apps/cli/src/core/choose-part.ts, apps/cli/src/core/rename.ts, apps/cli/src/mcp/rename.ts | apps/cli/src/core/edits.ts | apps/cli/tests/rename.test.ts, apps/cli/tests/mcp.test.ts, apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | opus | merged | t3/lane-one-a-implementation | Both callers explain paths |
 | b | M | apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts | apps/cli/src/services/output.ts | apps/cli/tests/check.test.ts, apps/cli/tests/check-many.test.ts, apps/cli/tests/ordinary.test.ts, apps/cli/tests/sheet.test.ts | opus | merged | t3/lane-1b-regression-tests | CLI outcomes agree |
 | c | M | apps/web/preview/index.html, apps/web/preview/style.css, apps/web/preview/app.mjs | apps/web/preview/document.mjs | tests/preview-page.test.mjs | opus | running | t3/execute-lane-one-c | Inspect disk changes |
 
@@ -69,6 +69,8 @@ Base c49e254e. Reviewed the six issues with ce:devils-advocate before planning. 
 The critique caught the shared selector, invalid and missing views, unsafe suggestions, the sheet exit decision and a stale viewer. These are in the contracts and tests. The small SVG change runs inline. Check and sheet share the outcome policy and one contract review. The scaffold keeps the tests read-only for all three lanes, as the plan graph requires.
 
 The CLI contract review found no issues. Sheet reports passed as well as pngRequested. Manual SVG checks matched the downloaded files to their opening lines in both layouts.
+
+Both rename callers use shared advice. Keep the selector unchanged for add and extract.
 
 ## Follow-ups
 

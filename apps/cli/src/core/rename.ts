@@ -1,11 +1,13 @@
 /** `relay rename`: changes a part's ID everywhere a file means that part. */
 
+import type { Diagnostic } from "@steamfield/relay";
 import type { Edit, NamedPart } from "@steamfield/relay/author";
+import type { Document } from "@steamfield/relay/markdown";
 import { Effect, Option } from "effect";
 import { Ambiguous, RenameRefused } from "../errors";
 import { Output } from "../services/output";
 import { Source } from "../services/source";
-import { choosePart } from "./choose-part";
+import { adviseRename, choosePart } from "./choose-part";
 import { accepted, author, markdown as markdownModule, unusable } from "./library";
 
 interface Asked {
@@ -15,18 +17,29 @@ interface Asked {
   line: Option.Option<number>;
 }
 
-function choose(name: string, asked: Asked, found: NamedPart[]) {
+/** Turns what the library found into a refusal that says where in the file it is. */
+const refusedIn =
+  (name: string) =>
+  ({ message, repair, code, range }: Diagnostic) => {
+    const where = range ? `${name}:${range.line} ` : "";
+    return new RenameRefused({ message: where + message, repair, diagnostic: code });
+  };
+
+const choose = Effect.fn("choose")(function* (
+  name: string,
+  asked: Asked,
+  document: Document,
+  found: NamedPart[],
+) {
   const chosen = choosePart(name, asked.part, found, Option.getOrUndefined(asked.line));
-  if ("part" in chosen) return Effect.succeed(chosen.part);
-  if (chosen.problem === "missing")
-    return Effect.fail(
-      new RenameRefused({
-        message: chosen.message,
-        repair: `Write a part as its diagram’s path, a dot and its ID, such as shop.orders. relay check ${asked.file} lists the paths.`,
-      }),
-    );
-  return Effect.fail(new Ambiguous({ message: chosen.message, repair: "Rerun with --line <n>." }));
-}
+  if ("part" in chosen) return chosen.part;
+  const { problem, message } = chosen;
+  if (problem === "unclear")
+    return yield* Effect.fail(new Ambiguous({ message, repair: "Rerun with --line <n>." }));
+  const advice = yield* Effect.promise(() => adviseRename(document, asked.part, "Add --line <n>"));
+  if ("error" in advice) return yield* Effect.fail(refusedIn(name)(advice.error));
+  return yield* Effect.fail(new RenameRefused({ message, repair: advice.repair }));
+});
 
 /** Says where each edit was, in the words and places of the original file. */
 function placesOf(markdown: string, edits: Edit[]) {
@@ -51,12 +64,8 @@ export const rename = Effect.fn("rename")(function* (asked: Asked) {
   const { compileDocument } = yield* markdownModule;
   // check selects diagrams the same way, so both commands agree on what's in a file.
   const document = yield* accepted(compileDocument(markdown, { mode: "warn" }), unusable);
-  const part = yield* choose(name, asked, partsNamed(document, asked.part));
-  const renamed = yield* accepted(renamePart(document, part, asked.next), (found) => {
-    const { message, repair, code, range } = found;
-    const where = range ? `${name}:${range.line} ` : "";
-    return new RenameRefused({ message: where + message, repair, diagnostic: code });
-  });
+  const part = yield* choose(name, asked, document, partsNamed(document, asked.part));
+  const renamed = yield* accepted(renamePart(document, part, asked.next), refusedIn(name));
   const value = { file: name, edits: placesOf(markdown, renamed.edits) };
   const text = outcome(asked, renamed.edits);
   if (asked.file === "-") {
