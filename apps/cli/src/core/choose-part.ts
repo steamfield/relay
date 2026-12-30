@@ -82,11 +82,14 @@ export async function adviseRename(
     views.map(({ path, fence }) => ({ path: spelledPath(path), line: fence.line })),
   );
   const parts = await partsMeant(document, asked);
-  const places = parts.length ? parts : diagrams;
+  const { partsNamed } = await import("@steamfield/relay/author");
   const advice = parts.length
     ? `Use ${listed(parts)}.`
     : `Write a part as its diagram’s path, a dot and its ID. The paths are: ${listed(diagrams)}.`;
-  const repeats = new Set(places.map(({ path }) => path)).size < places.length;
+  // Selection resolves the view before it checks whether that view contains the ID.
+  const repeats = parts.length
+    ? parts.some(({ path }) => partsNamed(document, path).length > 1)
+    : new Set(diagrams.map(({ path }) => path)).size < diagrams.length;
   return {
     repair: repeats ? `${advice} ${lineAdvice} to pick the diagram that starts there.` : advice,
   };

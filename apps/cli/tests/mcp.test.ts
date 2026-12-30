@@ -429,6 +429,16 @@ test("a skipped fence doesn't hide the lines that resolve an ambiguous name", as
   expect(answer.structuredContent).toMatchObject({ skipped: [{ ...leftOut, block: 2, line: 7 }] });
 });
 
+test("rename_part asks for line even when only one unnamed diagram has the part", async () => {
+  const { call } = await connect();
+  const markdown = ordinary + ordinary.replace("A --> B", "shop --> courier");
+  const args = { markdown, part: "shop", new_id: "store" };
+  expect(await call("rename_part", args, "refused")).toMatchObject({
+    isError: true,
+    content: [{ type: "text", text: expect.stringMatching(/diagram\.shop \(line 5\).*Pass line/) }],
+  });
+});
+
 test("rename_part gives a usable path for an unnamed view in the text reply", async () => {
   const { call } = await connect();
   const args = { markdown: story, part: "X", new_id: "Store" };

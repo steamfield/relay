@@ -238,6 +238,14 @@ test("a bare part ID gets a usable path and the lines of both unnamed diagrams",
   expect(await readFile(join(cwd, "a.md"), "utf8")).toBe(source);
 });
 
+test("a repeated path needs --line even when only one diagram has the part", async () => {
+  const stdin = plain + plain.replace("A --> B", "shop --> courier");
+  const run = await relay(["rename", "-", "shop", "store"], { stdin });
+  expect(run.stderr).toMatch(/diagram\.shop \(line 5\).*--line/);
+  const retry = await relay(["rename", "-", "diagram.shop", "store", "--line", "5"], { stdin });
+  expect(retry.stdout).toBe(stdin.replace("shop", "store"));
+});
+
 test("rename suggests only real parts and spells quoted view names", async () => {
   const stdin = `${marked}\n\nNext\n\n${marked.replace("%%@relay 1", '%%@relay 1\n%%@view "api.v2" "API"')}`;
   const { stderr } = await relay(["rename", "-", "A", "X"], { stdin });

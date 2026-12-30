@@ -74,6 +74,8 @@ Both rename callers use shared advice. Keep the selector unchanged for add and e
 
 Preview disables disk inspection while unavailable and clears the dialog on resolution. Empty files get an explicit label.
 
+A single matching ID can still require a line if its diagram path repeats. Both CLI and MCP now say so, with tests that failed without that instruction.
+
 ## Follow-ups
 
 None.
