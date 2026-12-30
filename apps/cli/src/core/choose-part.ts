@@ -1,6 +1,8 @@
-/** Picks the part that was meant, since two diagrams in a file can have the same path. */
+/** Picks the part that was meant, and says how to name one when a rename finds none. */
 
+import type { Diagnostic } from "@steamfield/relay";
 import type { NamedPart } from "@steamfield/relay/author";
+import type { Document } from "@steamfield/relay/markdown";
 
 type Choice = { part: NamedPart } | { problem: "missing" | "unclear"; message: string };
 
@@ -17,4 +19,75 @@ export function choosePart(name: string, path: string, found: NamedPart[], line?
       ? `The diagram with that path starts on line ${lines} of ${name}.`
       : `Diagrams with that path start on lines ${lines} of ${name}.`;
   return { problem: "unclear", message };
+}
+
+/** A path as an author writes it, and the line its diagram starts on. */
+interface Place {
+  path: string;
+  line: number;
+}
+
+/** What to tell someone whose part wasn't found: an error in the document, or how to name the part. */
+type RenameAdvice = { error: Diagnostic } | { repair: string };
+
+/** Lists each path once, with every line it starts on. */
+function listed(places: Place[]): string {
+  const paths = Map.groupBy(places, ({ path }) => path);
+  return Array.from(paths, ([path, shared]) => {
+    const lines = new Intl.ListFormat("en").format(shared.map(({ line }) => String(line)));
+    return `${path} (line${shared.length === 1 ? "" : "s"} ${lines})`;
+  }).join(", ");
+}
+
+/** Finds the parts that a bare ID, or a path with the wrong diagram, could have meant. */
+async function partsMeant(document: Document, asked: string): Promise<Place[]> {
+  const { renamePart } = await import("@steamfield/relay/author");
+  const { spelledPath } = await import("@steamfield/relay/source");
+  // A stored path escapes the dots inside an ID, which encodeURIComponent leaves alone.
+  const spelledId = (id: string) => spelledPath(encodeURIComponent(id).replaceAll(".", "%2E"));
+  const isMeant = (id: string) =>
+    asked === id || asked === spelledId(id) || asked.endsWith(`.${spelledId(id)}`);
+  // Keeping the same ID changes nothing, so this only asks whether the part can be renamed.
+  const canRename = (root: number, view: string, id: string) =>
+    renamePart(document, { root, view, id }, id).ok;
+  return document.roots.flatMap(({ views }, root) =>
+    views.flatMap(({ path, fence, nodes, groups }) =>
+      [...nodes, ...groups]
+        .filter(({ id }) => isMeant(id) && canRename(root, path, id))
+        .map(({ id }) => ({ path: `${spelledPath(path)}.${spelledId(id)}`, line: fence.line })),
+    ),
+  );
+}
+
+/**
+ * Says how to recover when a rename names a part whose diagram isn't in the document.
+ *
+ * @param lineAdvice - How the caller takes a line, as an instruction such as "Add --line <n>".
+ */
+export async function adviseRename(
+  document: Document,
+  asked: string,
+  lineAdvice: string,
+): Promise<RenameAdvice> {
+  // The diagram that was meant can be one with an error, which has no path to find.
+  const error = document.diagnostics.find(({ code }) => code.startsWith("E_"));
+  if (error) return { error };
+  if (!document.roots.length)
+    return {
+      repair: "The document has no mermaid fence with a diagram that Relay draws. Add one.",
+    };
+
+  const { spelledPath } = await import("@steamfield/relay/source");
+  const diagrams = document.roots.flatMap(({ views }) =>
+    views.map(({ path, fence }) => ({ path: spelledPath(path), line: fence.line })),
+  );
+  const parts = await partsMeant(document, asked);
+  const places = parts.length ? parts : diagrams;
+  const advice = parts.length
+    ? `Use ${listed(parts)}.`
+    : `Write a part as its diagram’s path, a dot and its ID. The paths are: ${listed(diagrams)}.`;
+  const repeats = new Set(places.map(({ path }) => path)).size < places.length;
+  return {
+    repair: repeats ? `${advice} ${lineAdvice} to pick the diagram that starts there.` : advice,
+  };
 }
