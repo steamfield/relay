@@ -230,6 +230,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       notice = linked.notice
       draft.scrollToTarget = !!place
     }
+    const previous = draft.report?.valid && !draft.target && reader.current()
     const result = parsed.ok
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
@@ -240,9 +241,15 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       : parsed
     if (version !== sequence || destroyed) return
     draft.opening = undefined
+    // An invalid child drops out of the drawing. Remember its fence until the repair, even if Add
+    // already finished opening it before the edit.
+    if (previous && !draft.destination && previous.path !== previous.root.path &&
+        result.ok && !result.value.report.valid && reader.current()?.path !== previous.path) {
+      const index = draft.article.document.blocks.findIndex((block) => block.range.start === previous.view.fence.start)
+      draft.destination = { index, path: previous.path }
+    }
     finish(result, loaded.value)
-    // An error in the new diagram keeps it off the screen, so opening it waits for the repair.
-    if (draft.report.valid || reader.current()?.view.path === draft.destination?.path) draft.destination = undefined
+    if (draft.report.valid || reader.current()?.path === draft.destination?.path) draft.destination = undefined
     if (notice) announce(notice)
   }
 

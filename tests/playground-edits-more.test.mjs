@@ -273,15 +273,18 @@ test('with the source hidden, Undo in a field takes back its typing and not the 
   assert.equal(await input.inputValue(), shop.replace('Website', 'Storefront'))
 })
 
-test('an error right after Add keeps the way to the new diagram until its repair', async (t) => {
-  const { page, button, input, part } = await open(t)
-  await part.selectOption({ label: 'Orders' })
-  await button('Add').click()
-  await input.press('Delete')
-  await page.locator('.pg-foot [data-state=error]').waitFor({ state: 'attached' })
-  await input.pressSequentially('Basket')
-  await page.getByText(/shop.api ·/).waitFor()
-})
+for (const timing of ['before', 'after']) {
+  test(`Add keeps the new diagram selected when its label breaks ${timing} the first redraw and is repaired`, async (t) => {
+    const { page, button, input, part } = await open(t)
+    await part.selectOption({ label: 'Orders' })
+    await button('Add').click()
+    if (timing === 'after') await page.getByText(/shop.api ·/).waitFor()
+    await input.press('Delete')
+    await page.locator('.pg-foot [data-state=error]').waitFor({ state: 'attached' })
+    await input.pressSequentially('Basket')
+    await page.getByText(/shop.api ·/).waitFor()
+  })
+}
 
 test('the arrow keys that follow a link choose its part in the panel', async (t) => {
   const { page, name } = await open(t)

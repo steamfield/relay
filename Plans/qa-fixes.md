@@ -20,6 +20,7 @@ Existing modules only. The scaffold owns docs/command.md, Apps.md and the regres
 
 ### Phase 1: Make authoring results explicit
 Scaffold: 2771fc41d7dd9ab4ba7a239007b4b658067c00b7
+Tag: qa-fixes-phase-1
 
 Demo: check a warning with and without --strict, request PNGs, rename an unnamed part, export two diagrams and compare a disk edit in preview.
 Test cases:
@@ -77,6 +78,8 @@ Preview disables disk inspection while unavailable and clears the dialog on reso
 A single matching ID can still require a line if its diagram path repeats. Both CLI and MCP now say so, with tests that failed without that instruction.
 
 Final review identified an ordinary warning hiding good rename suggestions, unnecessary line advice when a line was supplied and a gap in preview coverage after a save conflict. Fixed all three. Inspected saves in preview at desktop and phone widths and checked check, sheet, rename and MCP against sample files.
+
+The fix review confirmed all three changes. The gate then exposed a timing bug in Playground. Repairing a label after Add had already opened its child selected the parent for export. Keeping the child path and fence through the invalid edit fixes both timings. Verified by hand and with separate cases before and after the redraw.
 
 ## Follow-ups
 
