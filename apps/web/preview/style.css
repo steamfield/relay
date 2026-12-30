@@ -17,6 +17,33 @@ header .brand { flex:none }
 }
 #problem, #connection { color:var(--relay-failed) }
 #conflict { color:var(--relay-attention) }
+#conflict span { color:var(--relay-ink) }
+#view-disk:disabled { opacity:.5; cursor:default }
+#disk {
+  width:min(760px, 100% - 32px);
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:16px;
+  border:1px solid var(--edge);
+  border-radius:8px;
+  background:var(--relay-paper);
+  color:var(--relay-ink);
+}
+#disk[open] { display:flex; flex-direction:column; gap:12px }
+#disk::backdrop { background:color-mix(in srgb, var(--relay-plate) 30%, transparent) }
+#disk header { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#disk h2 { margin:0; font-size:20px }
+#disk-text {
+  min-height:0;
+  margin:0;
+  padding:12px;
+  overflow:auto;
+  background:var(--soft);
+  font:14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+#disk-text:empty::before { content:"This file is empty."; color:var(--relay-muted) }
 main.pg { height:auto; flex:1 }
 .pg-edit .pg-bar { flex-wrap:wrap; height:auto; min-height:58px; padding-block:6px }
 @media(max-width:1240px) {

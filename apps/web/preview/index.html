@@ -26,10 +26,18 @@
       <span></span><button class="action outlined" id="copy">Copy text</button>
     </div>
     <div id="conflict" role="alert" hidden>
-      This file changed on disk.
+      <span>This file changed on disk. <b>Keep mine</b> keeps your draft, and your next save overwrites the file. <b>Take the file's</b> discards your draft now.</span>
+      <button class="action outlined" id="view-disk">View disk version</button>
       <button class="action outlined" id="keep">Keep mine</button>
       <button class="action outlined" id="take">Take the file's</button>
     </div>
     <main hidden></main>
+    <dialog id="disk" aria-labelledby="disk-title">
+      <header>
+        <h2 id="disk-title">Version on disk</h2>
+        <button class="action outlined" id="close-disk">Close</button>
+      </header>
+      <pre id="disk-text" tabindex="0" aria-labelledby="disk-title"></pre>
+    </dialog>
   </body>
 </html>

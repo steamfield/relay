@@ -10,7 +10,9 @@ const get = (id) => document.getElementById(id)
 const main = document.querySelector('main')
 const files = get('files')
 const modeButton = get('theme')
+const diskViewer = get('disk')
 const api = connect(location.hash)
+let diskUnreadable = false
 let file, conflict, saving, switching, reading, pending, failedSave
 const editor = mountPlayground(main, {
   worker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
@@ -42,12 +44,21 @@ function problem(message) {
 function controls() {
   files.disabled = !!(saving || switching)
   get('conflict').hidden = !conflict
+  get('view-disk').disabled = diskUnreadable
+  if (!conflict || diskUnreadable) diskViewer.close()
   editor.saveState(!editor.dirty() || !!(saving || switching || conflict), saving)
+}
+
+/** Hold the disk version that needs a choice, or nothing once it is settled, and show it in the viewer. */
+function setConflict(disk) {
+  conflict = disk
+  // A lone CR doesn't break a line in a pre.
+  get('disk-text').textContent = disk?.markdown.replace(/\r\n?/g, '\n') ?? ''
 }
 
 function accept(disk) {
   file = { ...file, markdown: disk.markdown, revision: disk.revision }
-  conflict = undefined
+  setConflict()
   editor.markSaved(file.markdown)
   if (!editor.dirty() && failedSave) {
     failedSave = undefined
@@ -61,13 +72,15 @@ function reconcile(disk) {
   if (disk.revision === file.revision) return accept({ ...disk, markdown: file.markdown })
   const action = diskChange(file.markdown, editor.text(), disk.markdown, !!conflict)
   if (action === 'conflict') {
-    conflict = disk
+    setConflict(disk)
     return controls()
   }
   if (action === 'replace') editor.replace(disk.markdown)
   accept(disk)
 }
 
+get('view-disk').onclick = () => diskViewer.showModal()
+get('close-disk').onclick = () => diskViewer.close()
 get('keep').onclick = () => accept(conflict)
 get('take').onclick = () => {
   editor.replace(conflict.markdown)
@@ -87,12 +100,16 @@ async function refresh(change) {
     pending = false
     if (unavailable) {
       problem(unavailable.message + ' ' + unavailable.repair)
+      diskUnreadable = true
+      controls()
       continue
     }
     const disk = await api.read(file.id)
     if (saving || switching || pending) continue
     problem(disk.problem || failedSave)
-    if (!disk.problem) reconcile(disk)
+    diskUnreadable = !!disk.problem
+    if (diskUnreadable) controls()
+    else reconcile(disk)
   }
   reading = false
 }
@@ -105,8 +122,10 @@ async function save() {
   const reply = await api.save(file.id, markdown, file.revision)
   failedSave = reply.problem
   problem(failedSave)
-  if (reply.conflict) reconcile(reply.conflict)
-  else if (!reply.problem) accept({ markdown, revision: reply.revision })
+  if (reply.conflict) {
+    diskUnreadable = false
+    reconcile(reply.conflict)
+  } else if (!reply.problem) accept({ markdown, revision: reply.revision })
   saving = false
   controls()
   if (pending || reading) void refresh()
@@ -124,7 +143,8 @@ async function open(id) {
     failedSave = undefined
     problem()
     file = next
-    conflict = undefined
+    setConflict()
+    diskUnreadable = false
     main.hidden = false
     document.title = next.name + ' · Relay preview'
     editor.open(next)

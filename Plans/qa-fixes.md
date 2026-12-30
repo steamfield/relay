@@ -33,7 +33,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | apps/cli/src/core/choose-part.ts, apps/cli/src/core/rename.ts, apps/cli/src/mcp/rename.ts | apps/cli/src/core/edits.ts | apps/cli/tests/rename.test.ts, apps/cli/tests/mcp.test.ts, apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | opus | merged | t3/lane-one-a-implementation | Both callers explain paths |
 | b | M | apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts | apps/cli/src/services/output.ts | apps/cli/tests/check.test.ts, apps/cli/tests/check-many.test.ts, apps/cli/tests/ordinary.test.ts, apps/cli/tests/sheet.test.ts | opus | merged | t3/lane-1b-regression-tests | CLI outcomes agree |
-| c | M | apps/web/preview/index.html, apps/web/preview/style.css, apps/web/preview/app.mjs | apps/web/preview/document.mjs | tests/preview-page.test.mjs | opus | running | t3/execute-lane-one-c | Inspect disk changes |
+| c | M | apps/web/preview/index.html, apps/web/preview/style.css, apps/web/preview/app.mjs | apps/web/preview/document.mjs | tests/preview-page.test.mjs | opus | merged | t3/execute-lane-one-c | Inspect disk changes |
 
 #### Lane a brief
 
@@ -71,6 +71,8 @@ The critique caught the shared selector, invalid and missing views, unsafe sugge
 The CLI contract review found no issues. Sheet reports passed as well as pngRequested. Manual SVG checks matched the downloaded files to their opening lines in both layouts.
 
 Both rename callers use shared advice. Keep the selector unchanged for add and extract.
+
+Preview disables disk inspection while unavailable and clears the dialog on resolution. Empty files get an explicit label.
 
 ## Follow-ups
 
