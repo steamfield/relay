@@ -76,6 +76,8 @@ Preview disables disk inspection while unavailable and clears the dialog on reso
 
 A single matching ID can still require a line if its diagram path repeats. Both CLI and MCP now say so, with tests that failed without that instruction.
 
+Final review identified an ordinary warning hiding good rename suggestions, unnecessary line advice when a line was supplied and a gap in preview coverage after a save conflict. Fixed all three. Inspected saves in preview at desktop and phone widths and checked check, sheet, rename and MCP against sample files.
+
 ## Follow-ups
 
 None.

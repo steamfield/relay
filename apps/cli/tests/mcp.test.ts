@@ -469,3 +469,17 @@ test("a malformed part path gives a readable error and a real view name", async 
     content: [{ type: "text", text: expect.stringMatching(/has no part "\ufffd"\.A\..*shop/) }],
   });
 });
+
+test("rename_part suggests a usable path despite an unrelated warning", async () => {
+  const { call } = await connect();
+  const markdown = ordinary + ordinary.replace("A --> B", "A[Oops");
+  const reply = await call("rename_part", { markdown, part: "A", new_id: "X" }, "refused");
+  expect(reply.content).toEqual([words(expect.stringContaining("diagram.A"))]);
+});
+
+test("rename_part keeps the requested line when suggesting a part", async () => {
+  const { call } = await connect();
+  const args = { markdown: ordinary.repeat(2), part: "A", new_id: "X", line: 5 };
+  const reply = await call("rename_part", args, "refused");
+  expect(reply.content).toEqual([words(expect.stringMatching(/Use diagram\.A \(line 5\)\.$/))]);
+});

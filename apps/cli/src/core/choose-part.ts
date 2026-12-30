@@ -68,14 +68,18 @@ export async function adviseRename(
   document: Document,
   asked: string,
   lineAdvice: string,
+  line?: number,
 ): Promise<RenameAdvice> {
   // The diagram that was meant can be one with an error, which has no path to find.
-  const error = document.diagnostics.find(({ code }) => code.startsWith("E_"));
+  const error = document.diagnostics.find(({ severity }) => severity === "error");
   if (error) return { error };
-  if (!document.roots.length)
+  if (!document.roots.length) {
+    const warning = document.diagnostics.find(({ code }) => code.startsWith("E_"));
+    if (warning) return { error: warning };
     return {
       repair: "The document has no mermaid fence with a diagram that Relay draws. Add one.",
     };
+  }
 
   const { spelledPath } = await import("@steamfield/relay/source");
   const diagrams = document.roots.flatMap(({ views }) =>
@@ -83,9 +87,13 @@ export async function adviseRename(
   );
   const parts = await partsMeant(document, asked);
   const { partsNamed } = await import("@steamfield/relay/author");
+  const places = parts.length ? parts : diagrams;
+  const selected = places.filter((place) => place.line === line);
+  const names = listed(selected.length ? selected : places);
   const advice = parts.length
-    ? `Use ${listed(parts)}.`
-    : `Write a part as its diagram’s path, a dot and its ID. The paths are: ${listed(diagrams)}.`;
+    ? `Use ${names}.`
+    : `Write a part as its diagram’s path, a dot and its ID. The paths are: ${names}.`;
+  if (selected.length) return { repair: advice };
   // Selection resolves the view before it checks whether that view contains the ID.
   const repeats = parts.length
     ? parts.some(({ path }) => partsNamed(document, path).length > 1)

@@ -335,3 +335,16 @@ test('the disk viewer closes when a file disappears or the versions agree', asyn
   assert.equal(await button('Keep mine').count(), 0)
   assert.ok(await button('Save').isDisabled())
 })
+
+test('a save conflict restores inspection before the change stream reports a recovered file', async (t) => {
+  const { page, input, button, disk } = await preview(t)
+  await input.fill('My draft')
+  disk.stream.write(JSON.stringify({ id: 'a', unavailable: missing }) + '\n')
+  await page.getByText('File is gone. Restore the file.').waitFor()
+  disk.file = { markdown: 'Restored with edits', revision: 'restored' }
+  await button('Save').click()
+  await button('View disk version').click()
+  await page.getByRole('dialog').getByText('Restored with edits').waitFor()
+  assert.equal(await input.inputValue(), 'My draft')
+  assert.equal(disk.file.markdown, 'Restored with edits')
+})

@@ -266,3 +266,17 @@ test.each([
   expect(run.stderr).toMatch(reason);
   expect(run.stderr).not.toContain("diagram.A");
 });
+
+test("a warning in an ordinary diagram does not hide a usable rename path", async () => {
+  const broken = plain.replace("A --> B", "A[Oops");
+  const run = await relay(["rename", "-", "A", "X"], { stdin: plain + broken });
+  expect(run.stderr).toContain("diagram.A");
+  const alone = await relay(["rename", "-", "A", "X"], { stdin: broken });
+  expect(alone.stderr).toContain("Unclosed node label");
+});
+
+test("rename keeps a usable --line when suggesting a part", async () => {
+  const run = await relay(["rename", "-", "A", "X", "--line", "5"], { stdin: plain.repeat(2) });
+  expect(run.stderr).toContain("diagram.A (line 5)");
+  expect(run.stderr).not.toContain("--line");
+});

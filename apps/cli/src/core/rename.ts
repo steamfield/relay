@@ -31,12 +31,15 @@ const choose = Effect.fn("choose")(function* (
   document: Document,
   found: NamedPart[],
 ) {
-  const chosen = choosePart(name, asked.part, found, Option.getOrUndefined(asked.line));
+  const line = Option.getOrUndefined(asked.line);
+  const chosen = choosePart(name, asked.part, found, line);
   if ("part" in chosen) return chosen.part;
   const { problem, message } = chosen;
   if (problem === "unclear")
     return yield* Effect.fail(new Ambiguous({ message, repair: "Rerun with --line <n>." }));
-  const advice = yield* Effect.promise(() => adviseRename(document, asked.part, "Add --line <n>"));
+  const advice = yield* Effect.promise(() =>
+    adviseRename(document, asked.part, "Add --line <n>", line),
+  );
   if ("error" in advice) return yield* Effect.fail(refusedIn(name)(advice.error));
   return yield* Effect.fail(new RenameRefused({ message, repair: advice.repair }));
 });

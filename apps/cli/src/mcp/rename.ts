@@ -23,7 +23,7 @@ export async function rename({ markdown, part, new_id, line }: Asked): Promise<A
     return { text: accepted(renamePart(document, chosen.part, new_id)).markdown };
   const { problem, message } = chosen;
   if (problem === "unclear") throw new Refused(`${message} Pass the line of the one you mean.`);
-  const advice = await adviseRename(document, part, "Pass line");
+  const advice = await adviseRename(document, part, "Pass line", line);
   if ("error" in advice) return accepted({ ok: false, diagnostics: [advice.error] });
   throw new Refused(`${message} ${advice.repair}`);
 }
