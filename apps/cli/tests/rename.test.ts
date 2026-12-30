@@ -239,7 +239,7 @@ test("a bare part ID gets a usable path and the lines of both unnamed diagrams",
 });
 
 test("rename suggests only real parts and spells quoted view names", async () => {
-  const stdin = `${marked}\n\nNext\n\n${marked.replace("%%@relay 1", '%%@relay 1\n%%@view "api.v2"')}`;
+  const stdin = `${marked}\n\nNext\n\n${marked.replace("%%@relay 1", '%%@relay 1\n%%@view "api.v2" "API"')}`;
   const { stderr } = await relay(["rename", "-", "A", "X"], { stdin });
   expect(stderr).toContain("diagram.A");
   expect(stderr).toContain('"api.v2".A');
