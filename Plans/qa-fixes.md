@@ -19,6 +19,7 @@ Existing modules only. The scaffold owns docs/command.md, Apps.md and the regres
 ## Phases
 
 ### Phase 1: Make authoring results explicit
+Scaffold: 2771fc41d7dd9ab4ba7a239007b4b658067c00b7
 
 Demo: check a warning with and without --strict, request PNGs, rename an unnamed part, export two diagrams and compare a disk edit in preview.
 Test cases:
@@ -30,9 +31,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/core/choose-part.ts, apps/cli/src/core/rename.ts, apps/cli/src/mcp/rename.ts | apps/cli/src/core/edits.ts | apps/cli/tests/rename.test.ts, apps/cli/tests/mcp.test.ts, apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | opus | pending | | Both callers explain paths |
-| b | M | apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts | apps/cli/src/services/output.ts | apps/cli/tests/check.test.ts, apps/cli/tests/check-many.test.ts, apps/cli/tests/ordinary.test.ts, apps/cli/tests/sheet.test.ts | opus | pending | | CLI outcomes agree |
-| c | M | apps/web/preview/index.html, apps/web/preview/style.css, apps/web/preview/app.mjs | apps/web/preview/document.mjs | tests/preview-page.test.mjs | opus | pending | | Inspect disk changes |
+| a | M | apps/cli/src/core/choose-part.ts, apps/cli/src/core/rename.ts, apps/cli/src/mcp/rename.ts | apps/cli/src/core/edits.ts | apps/cli/tests/rename.test.ts, apps/cli/tests/mcp.test.ts, apps/cli/tests/edits.test.ts, apps/cli/tests/mcp-edits.test.ts | opus | running | t3/lane-one-a-implementation | Both callers explain paths |
+| b | M | apps/cli/src/core/check.ts, apps/cli/src/core/check-many.ts, apps/cli/src/core/sheet.ts | apps/cli/src/services/output.ts | apps/cli/tests/check.test.ts, apps/cli/tests/check-many.test.ts, apps/cli/tests/ordinary.test.ts, apps/cli/tests/sheet.test.ts | opus | running | t3/lane-1b-regression-tests | CLI outcomes agree |
+| c | M | apps/web/preview/index.html, apps/web/preview/style.css, apps/web/preview/app.mjs | apps/web/preview/document.mjs | tests/preview-page.test.mjs | opus | running | t3/execute-lane-one-c | Inspect disk changes |
 
 #### Lane a brief
 

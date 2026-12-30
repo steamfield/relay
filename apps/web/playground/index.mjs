@@ -153,6 +153,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     if (!current) return
     const { root, view, element, step } = current
     const scene = view.scene
+    const repeated = draft.article.roots.some(({ views }) =>
+      views.some((other) => other.scene.path === scene.path && other.fence.start !== view.fence.start),
+    )
     const svg = [...element.querySelectorAll('.relay-map svg[data-layout]')].find(
       (el) => el.getBoundingClientRect().width,
     )
@@ -164,6 +167,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       scene,
       layout,
       label,
+      exportLine: repeated ? view.fence.line : undefined,
       connected: root.views.length > 1,
       child: view !== root.views[0] && view.id !== root.views[0].id,
     }
@@ -200,8 +204,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     ui.single.textContent = current?.child ? 'Copy view · Requires parent views' : 'Copy this view'
     ui.copyLabel.textContent = current?.connected ? 'Copy system' : 'Copy Markdown'
     if (current) {
-      const { scene, layout, label } = current
-      ui.still.textContent = [spelledPath(scene.path), label, mode, layout].filter(Boolean).join(' · ')
+      const { scene, layout, label, exportLine } = current
+      const line = exportLine && 'line ' + exportLine
+      ui.still.textContent = [spelledPath(scene.path), line, label, mode, layout].filter(Boolean).join(' · ')
     } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
   }
 
@@ -477,7 +482,8 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       )
       return copy([...selectedOutcome, ...ordered].join('\n\n'))
     }
-    const filename = [scene.path || 'diagram', step || 'poster', mode, layout].join('-') + '.svg'
+    const path = (scene.path || 'diagram') + (current.exportLine ? '-line-' + current.exportLine : '')
+    const filename = [path, step || 'poster', mode, layout].join('-') + '.svg'
     download(result.value, 'image/svg+xml', filename, announce)
   }
   ui.svg.onclick = () => exportStill(false)

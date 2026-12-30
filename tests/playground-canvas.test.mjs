@@ -1,6 +1,6 @@
 /** Hiding the source, choosing the size of the preview, moving around in it, and saving either size. */
-import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { webServer } from '../scripts/web/server.mjs'
@@ -183,11 +183,12 @@ test('exports distinguish unnamed views by fence line and keep the selected draw
   const page = await open(t)
   await source(page).fill('~~~mermaid\nflowchart LR\nNorth --> South\n~~~\n\n~~~mermaid\nflowchart LR\nWest --> East\n~~~')
   const contents = page.getByLabel('Preview contents')
-  for (const [line, part] of [[6, 'West'], [1, 'North']]) {
+  for (const [line, part, size, layout] of [[6, 'West', 'Phone', 'compact'], [1, 'North', 'Desktop', 'wide']]) {
+    await button(page, size).click()
     await contents.selectOption({ label: 'Line ' + line + ' · diagram' })
-    await page.getByText('diagram · line ' + line + ' · Static', { exact: false }).waitFor()
+    await page.getByText(`diagram · line ${line} · Static · light · ${layout}`).waitFor()
     const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Download SVG').click()])
-    assert.equal(file.suggestedFilename(), 'diagram-line-' + line + '-poster-light-compact.svg')
+    assert.equal(file.suggestedFilename(), `diagram-line-${line}-poster-light-${layout}.svg`)
     assert.ok((await readFile(await file.path(), 'utf8')).includes(part))
   }
 })
