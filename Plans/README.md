@@ -64,6 +64,7 @@ These record how each part was built. Some end with follow-ups that nobody has t
 | [Clean architecture](done/clean-architecture.md) | Module boundaries, shared helpers, names and docs, after an audit |
 | [Themes](done/themes.md) | 033: five looks to pick from, a theme of your own, a guide and a demo on the landing page. Part of version 0.2.0 |
 | [Complex systems](done/complex-systems-build.md) | Splitting a crowded flowchart, following connections, links that open on a view and step, and **Edit parts** in Playground and `relay preview`. From [the feedback](complex-systems.md). Part of version 0.2.0 |
+| [Manual QA fixes](done/qa-fixes.md) | Rename guidance, check and PNG results, distinct SVG exports and inspecting disk changes in preview |
 
 ## The original product plan
 

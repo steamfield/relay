@@ -1,5 +1,7 @@
 # Plan: Fix the six manual QA issues
 
+Done on 30 December 2026.
+
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.codex/plugins/cache/claude-essentials/ce/6.4.1/shared/scripts/plan_graph.py
 Started: 2026-12-30. Timebox: none. Landing branch: deliver/qa-fixes.
