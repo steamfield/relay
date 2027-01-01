@@ -188,18 +188,19 @@ for (const [what, lines, first] of [
     assert.ok(await group(page, first).getByRole('list', { name: 'To' }).isVisible())
   })
 
-test('in a pane that scrolls and zooms, the destination stays above the panel', async (t) => {
+for (const zooms of ['#pane', 'main'])
+test(`in a pane that scrolls, the destination stays above the panel when ${zooms} is zoomed`, async (t) => {
   const page = await open(t, battle, { height: 700, mount: false })
-  await page.evaluate(() => {
+  await page.evaluate((zooms) => {
     const main = document.querySelector('main')
     const pane = document.createElement('div')
     pane.id = 'pane'
     pane.style.cssText = 'height:560px;overflow:auto;margin-top:40px'
     main.replaceWith(pane)
     pane.append(main)
-    main.style.zoom = 0.8
+    document.querySelector(zooms).style.zoom = 0.8
     for (const room of document.querySelectorAll('.room')) room.style.height = '0'
-  })
+  }, zooms)
   await mount(page)
   await ready(page)
   await page.locator('[data-layout]:visible [data-node=dns]').click()

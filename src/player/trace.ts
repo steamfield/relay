@@ -87,7 +87,10 @@ function center(map: HTMLElement, part: Part, panel?: HTMLElement) {
   const below = Math.min(innerHeight, frame?.bottom ?? innerHeight) - panel.getBoundingClientRect().height
   const start = box.top - top * zoom
   if (start < above || start + box.height > below)
-    (scroller ?? window).scrollBy({ top: start + (box.height - above - below) / 2, behavior })
+    (scroller ?? window).scrollBy({
+      top: (start + (box.height - above - below) / 2) / (scroller ? scaleOf(scroller) : 1),
+      behavior,
+    })
 }
 
 function button(text: string, click: () => void) {

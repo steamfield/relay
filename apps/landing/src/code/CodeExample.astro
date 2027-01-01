@@ -41,11 +41,17 @@ const { name, markdown, barClass, class: className, ...data } = Astro.props;
   for (const example of document.querySelectorAll<HTMLElement>("[data-code-example]")) {
     const code = find(example, "[data-code]");
     const text = () => example.dataset.markdown ?? "";
-    connectCopy(example, { text, select: () => selectContents(code) });
-    // The lines can leave part of the file out. Whoever copies all of them by hand gets the file too.
+    let offered: string | undefined;
+    connectCopy(example, {
+      text,
+      select() {
+        selectContents(code);
+        offered = getSelection()?.toString();
+      },
+    });
+    // The lines can leave part of the file out. Whoever copies what Copy selected gets all of it.
     code.addEventListener("copy", (event) => {
-      const selected = getSelection();
-      if (![...code.children].every((line) => selected?.containsNode(line))) return;
+      if (offered === undefined || getSelection()?.toString() !== offered) return;
       event.clipboardData?.setData("text/plain", text());
       event.preventDefault();
     });

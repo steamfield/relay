@@ -1,5 +1,6 @@
 /** Captures the two maps and moves between them as a view opens or closes. */
 import { scaleOf } from '../player/scale.js'
+import { lift } from './lift.js'
 
 /** Measures in the pixels of `root`, which a host can zoom. */
 const measureIn = (root: HTMLElement) => {
@@ -14,6 +15,8 @@ const measureIn = (root: HTMLElement) => {
 export function capture(root: HTMLElement, map: HTMLElement, svg: SVGSVGElement | undefined, id?: string) {
   // A plan in sections is several drawings, so there is no single one to zoom.
   if (!svg?.viewBox) return
+  // The view that zooms away has left the pointer behind.
+  lift(map)
   const name = id && CSS.escape(id)
   const part = name && svg.querySelector('[data-node="' + name + '"], [data-group="' + name + '"]')
   const face = part && part.querySelector('.face')

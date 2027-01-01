@@ -107,7 +107,7 @@ test.describe("on the landing page", { tag: "@desktop" }, () => {
     expect(await copiedFrom(panel)).toBe(edited);
   });
 
-  test("a press that comes before the new link is made still takes the last edit along", async ({
+  test("a press that comes before the new link is made takes the last edit along", async ({
     page,
   }) => {
     await page.goto("/");
@@ -121,10 +121,14 @@ test.describe("on the landing page", { tag: "@desktop" }, () => {
       link.evaluate((open: HTMLAnchorElement) => {
         const box = document.querySelector<HTMLTextAreaElement>("[data-write-file] textarea");
         if (!box) throw new Error("There is no file.");
-        box.value = "```mermaid\nflowchart LR\n  tea --> cocoa\n```";
-        box.dispatchEvent(new InputEvent("input", { bubbles: true }));
+        const write = (part: string) => {
+          box.value = `\`\`\`mermaid\nflowchart LR\n  tea --> ${part}\n\`\`\``;
+          box.dispatchEvent(new InputEvent("input", { bubbles: true }));
+        };
+        write("coffee");
         const held = open.getAttribute("href");
         open.click();
+        write("cocoa");
         return held;
       }),
     ]);

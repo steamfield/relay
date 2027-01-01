@@ -225,7 +225,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           | HTMLElement
           | undefined
         if (diagram) {
-          for (const node of diagram.querySelectorAll('button,script,.relay-row,.relay-tag')) node.remove()
+          for (const node of diagram.querySelectorAll('button,script,.relay-row,.relay-tag,.relay-under')) node.remove()
+          for (const node of diagram.querySelectorAll('[data-lifted]')) node.removeAttribute('data-lifted')
           for (const node of diagram.querySelectorAll('[id]')) node.removeAttribute('id')
           // The figure has the font and the frames of a theme for everything in it.
           for (const name of figure!.style) diagram.style.setProperty(name, figure!.style.getPropertyValue(name))

@@ -49,7 +49,9 @@
   fill: var(--relay-action);
   stroke: none;
 }
-.relay-map [data-group][data-lifted] text {
+/* The last words of a task say what is inside it. */
+.relay-map [data-group][data-lifted] text,
+[data-type='gantt'] .relay-map [data-node][data-lifted] text:last-of-type {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -8,15 +8,16 @@ import { article, follow, mount, open, settled, system, task } from './gantt-pag
 const fence = (...lines) => ['```mermaid', ...lines, '```', ''].join('\n')
 const inside = (path) => fence('flowchart LR', 'one --> two', '%%@relay 1', '%%@view ' + path)
 const shop = [
-  fence('flowchart LR', 'subgraph desk[Front desk]', 'till[Till]', 'end', 'till --> stock[(Stock)] --> ask{Paid?}',
+  fence('flowchart LR', 'subgraph desk[Front desk]', 'till[Till]', 'end', 'till --> stock[(Stock)] --> files@{ shape: docs, label: "Pages" }',
     '%%@relay 1', '%%@view shop "Shop"'),
-  ...['desk', 'till', 'stock'].map((id) => inside('shop.' + id)),
+  ...['desk', 'till', 'stock', 'files'].map((id) => inside('shop.' + id)),
 ].join('\n')
 const themes = ['switchboard', 'press', 'blueprint', 'transit', 'blocks']
 
 const opener = (page, name) => page.getByRole('button', { name: 'Explore ' + name, exact: true })
 const sheets = (page) => page.locator('.relay-under')
-const boxOf = (locator) => locator.boundingBox()
+/** Playwright's own box of a shape has the outline too, and a button is as large as the face. */
+const boxOf = (locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON())
 /** Zooms the column the way Playground zooms its preview. */
 const zoomed = async (t, html, zoom, options) => {
   const page = await open(t, html, { ...options, mount: false })
@@ -32,13 +33,27 @@ function covers(over, under) {
   for (const side of ['x', 'y', 'width', 'height']) within(over[side], under[side])
 }
 
+/** The color the reader sees at a place in the window. */
+async function colorAt(page, x, y) {
+  const shot = await page.screenshot({ clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 } })
+  return page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + data
+    await image.decode()
+    const context = new OffscreenCanvas(1, 1).getContext('2d')
+    context.drawImage(image, 0, 0)
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+    return `rgb(${r}, ${g}, ${b})`
+  }, shot.toString('base64'))
+}
+
 for (const theme of themes)
   test(`a sheet in the shape of the part slips out from under it in ${theme}, light and dark`, async (t) => {
     const { roots } = value(await prepareDocument(shop, { instanceId: 'doc', theme }))
     const html = '<main>' + roots.map((root) => root.html).join('') + '</main>'
     for (const colorScheme of ['light', 'dark']) {
       const page = await open(t, html, { colorScheme })
-      for (const [name, id] of [['Till', 'till'], ['Stock', 'stock']]) {
+      for (const [name, id] of [['Till', 'till'], ['Stock', 'stock'], ['Pages', 'files']]) {
         const part = task(page, id)
         const words = await part.textContent()
         await opener(page, name).hover()
@@ -55,13 +70,20 @@ for (const theme of themes)
           const link = part.parentElement.querySelector('[data-route]')
           return {
             shape: sheet.tagName === face.tagName && sheet.getAttribute('d') === face.getAttribute('d'),
-            colored: getComputedStyle(sheet).fill === action,
+            action,
+            left: a.left,
+            bottom: a.bottom,
             under: !!(sheet.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING),
             by: [a.right - b.right, a.bottom - b.bottom],
+            size: [a.width - b.width, a.height - b.height],
           }
         }, id)
-        assert.deepEqual([seen.shape, seen.colored, seen.under], [true, true, true], `${id} in ${colorScheme}`)
+        assert.deepEqual([seen.shape, seen.under], [true, true], `${id} in ${colorScheme}`)
+        for (const size of seen.size) within(size, 0)
         for (const by of seen.by) assert.ok(by >= 3 && by <= 11, `${id} in ${colorScheme} reaches ${by} px`)
+        // Past the color, the side or the heavy outline of the part. A curved bottom is lowest in the middle.
+        if (id !== 'stock')
+          assert.equal(await colorAt(page, seen.left + 30, seen.bottom - 1.5), seen.action, `${id} in ${colorScheme}`)
         assert.equal(await part.textContent(), words)
       }
       await page.mouse.move(2, 2)
@@ -83,6 +105,38 @@ test('pointing at the heading of a group underlines it, and at a part nothing bu
     return [backgroundColor, outlineStyle]
   })
   assert.deepEqual(button, ['rgba(0, 0, 0, 0)', 'none'])
+})
+
+test('a task of a plan underlines what is inside it, and its bar stays as it was', async (t) => {
+  const page = await open(t, await article(
+    fence('gantt', '%%@relay 1', '%%@view plan "Plan"', 'Paint the hall :walls, 2027-01-04, 5d') + inside('plan.walls')))
+  const lines = () => task(page, 'walls').locator('text').evaluateAll((all) =>
+    all.filter((text) => getComputedStyle(text).textDecorationLine === 'underline').map((text) => text.textContent))
+  assert.deepEqual(await lines(), [])
+  await opener(page, 'Paint the hall').hover()
+  assert.deepEqual(await lines(), ['2 inside'])
+  assert.equal(await sheets(page).count(), 0)
+})
+
+test('the sheet of a faded part doesn’t show through it', async (t) => {
+  const page = await open(t, await article(
+    fence('flowchart LR', 'a --> b --> c', '%%@relay 1', '%%@view shop "Shop"') + inside('shop.c')))
+  await page.locator('.relay-map[data-tracing], .relay-map[aria-keyshortcuts]').first().waitFor()
+  await task(page, 'a').click()
+  await page.locator('[data-layout]:visible [data-node=c][data-dim]').waitFor()
+  await opener(page, 'c').hover()
+  assert.equal(await sheets(page).evaluate((sheet) => sheet.parentElement.dataset.node), 'c')
+})
+
+test('a part that opens leaves its sheet behind, and it has none on the way back', async (t) => {
+  const page = await open(t, await article(shop), { reducedMotion: 'no-preference' })
+  await opener(page, 'Stock').click()
+  assert.equal(await sheets(page).count(), 0)
+  await page.locator('.relay-camera').waitFor({ state: 'detached' })
+  await page.mouse.move(2, 2)
+  await page.getByRole('button', { name: 'Back to Shop' }).click()
+  await opener(page, 'Stock').waitFor()
+  assert.equal(await sheets(page).count(), 0)
 })
 
 test('the keyboard has a ring around the part, without the sheet', async (t) => {
@@ -145,8 +199,10 @@ for (const zoom of [0.6, 1, 1.7]) {
   })
 
   test(`at ${zoom * 100}% a part opens from where it is`, async (t) => {
-    const page = await zoomed(t, await article(shop), zoom, { reducedMotion: 'no-preference' })
-    const moved = await page.evaluate(async () => {
+    // Tall enough for the whole diagram, so opening a part doesn't scroll the page.
+    const page = await zoomed(t, await article(shop), zoom, { reducedMotion: 'no-preference', height: 1600 })
+    await task(page, 'stock').evaluate((part) => part.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const moved = await page.evaluate(() => {
       const root = document.querySelector('[data-relay-active]')
       const drawing = [...root.querySelectorAll('.relay-map > svg')].find((one) => one.getClientRects().length)
       const before = drawing.getBoundingClientRect().toJSON()

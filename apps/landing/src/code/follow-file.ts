@@ -27,7 +27,8 @@ export function followFile(example: HTMLElement, markdown: () => string): () => 
   open.addEventListener("click", async (event) => {
     if (held === markdown()) return;
     event.preventDefault();
-    await update();
+    // Another change can come while the link is made.
+    while (held !== markdown()) await update();
     window.open(open.href, "_blank", "noopener");
   });
   return update;
