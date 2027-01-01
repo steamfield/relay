@@ -82,8 +82,9 @@ Everything else in this item is built. As of 26 December 2026 the extension is i
 
 The owner:
 
-- [ ] Create the publisher `steamfield` at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), with a Microsoft account. The ID can't be changed later. If it's taken, choose another before the first upload, because it's also `publisher` in `apps/vscode/package.json`.
+- [x] Create the publisher `steamfield` at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), with a Microsoft account. The ID can't be changed later. If it's taken, choose another before the first upload, because it's also `publisher` in `apps/vscode/package.json`.
 - [ ] For Open VSX, which Cursor and other editors use, sign in at [open-vsx.org](https://open-vsx.org) with GitHub, connect an eclipse.org account and accept the Publisher Agreement. Then make an access token.
+  **Blocked until 4 January 2027.** Eclipse is down for the holidays, so the account can't be made yet. Until this is done, Cursor users can't install Relay from their store. Upload the same version as the Marketplace has. The steps are under Publish, below.
 
 Before the first upload:
 

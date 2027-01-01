@@ -77,7 +77,7 @@ Steps work in flowcharts, sequences and state diagrams. Relay also draws ER and 
 - [In a Node script](https://relay.steamfield.io/docs/render/) that writes an SVG.
 - [In your app](https://relay.steamfield.io/docs/reader/), as a reader for Markdown that arrives in the browser.
 - [With a coding agent](https://relay.steamfield.io/docs/agents/). A skill for Claude Code and Codex, or an MCP server, lets the agent check what it drew and look at it.
-- [In VS Code or Cursor](https://relay.steamfield.io/docs/vscode/), as a preview beside the file. It isn't in the Marketplace, so you build it from source.
+- [In VS Code or Cursor](https://relay.steamfield.io/docs/vscode/), as a preview beside the file. Get it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=steamfield.relay-diagrams). In Cursor, you install it from a file.
 
 ## Limits
 

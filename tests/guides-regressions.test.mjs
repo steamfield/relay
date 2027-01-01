@@ -83,9 +83,12 @@ test('the docs give the content policy the web server is tested with', () => {
 
 test('the VS Code page names every extension command, its file and the installed extension', () => {
   const page = read('docs/vscode.md')
-  const { contributes, publisher, name, version } = JSON.parse(read('apps/vscode/package.json'))
+  const { contributes, publisher, name, version, engines } = JSON.parse(read('apps/vscode/package.json'))
   const commands = contributes.commands.map(({ category, title }) => `**${category}: ${title}**`)
   assert.deepEqual(commands.filter((command) => !page.includes(command)), [])
-  assert.ok(page.includes(`--install-extension .qa/${name}-${version}.vsix`))
+  assert.ok(page.includes(`](vscode:extension/${publisher}.${name})`))
+  assert.ok(page.includes(`--install-extension ${publisher}.${name}`))
+  assert.ok(page.includes(`/releases/download/v${version}/${name}-${version}.vsix`))
+  assert.ok(page.includes(`VS Code desktop ${engines.vscode.slice(1)} or newer`))
   assert.ok(page.includes(`--uninstall-extension ${publisher}.${name}`))
 })

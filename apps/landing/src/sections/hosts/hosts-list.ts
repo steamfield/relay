@@ -23,7 +23,7 @@ export const hosts: readonly Host[] = [
     keeps:
       "Relay’s extension shows the diagram beside the file and redraws it as you type. The steps play there too.",
     setup: {
-      text: "For now you build the extension from source.",
+      text: "See how to install the extension.",
       href: `${site.docs}vscode/`,
     },
   },

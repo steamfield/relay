@@ -2,9 +2,27 @@
 
 Watch a Mermaid drawing beside your Markdown while you or a coding agent edit the file.
 
-## Preview a file
+## Install it
 
-[Build and install the extension](#build-and-install-it) first. It isn't in a store yet.
+[Install Relay Diagrams in VS Code](vscode:extension/steamfield.relay-diagrams). The link opens the extension in VS Code, where you choose **Install**. You can also search for Relay Diagrams in the Extensions view, look at it in the [Marketplace](https://marketplace.visualstudio.com/items?itemName=steamfield.relay-diagrams) or run this command:
+
+```sh
+code --install-extension steamfield.relay-diagrams
+```
+
+You need VS Code desktop 1.128.0 or newer. VS Code for the Web and virtual workspaces aren't supported.
+
+### In Cursor
+
+Relay isn't in Cursor's store yet, so you install it from a file. Your version of Cursor has to be built on VS Code 1.128.0 or newer.
+
+1. Download [relay-diagrams-0.2.0.vsix](https://github.com/steamfield/relay/releases/download/v0.2.0/relay-diagrams-0.2.0.vsix).
+2. Open the Command Palette and run **Extensions: Install from VSIX...**.
+3. Choose the file you downloaded.
+
+Cursor doesn't update an extension you install this way. To update it, install the newer file.
+
+## Preview a file
 
 Open a Markdown file. In the editor title bar, click the square with a pink square behind it, next to VS Code's own preview button. You can also run **Relay: Open Side Preview** from the Command Palette. In Explorer, right-click a Markdown file and choose **Relay** > **Open Side Preview**. You can do this without opening a text editor. This works even when you're looking at the file in Cursor's own editor or VS Code's Markdown preview.
 
@@ -83,9 +101,17 @@ Set `relay.colors` in your settings to draw in [your team's colors](colors.md). 
 
 If Relay can't use the theme or the colors, the side preview says what to fix. Relay then draws without that setting and still uses the other one.
 
-## Build and install it
+## Remove it
 
-You need Node 24, `git`, `zip`, and VS Code desktop 1.128.0 or newer, or a compatible version of Cursor.
+Choose **Uninstall** on Relay Diagrams in the Extensions view. In VS Code, you can also run this command:
+
+```sh
+code --uninstall-extension steamfield.relay-diagrams
+```
+
+## Build it from source
+
+You only need this to try a change that isn't released. It takes Node 24, `git` and `zip`.
 
 ```sh
 git clone https://github.com/steamfield/relay.git
@@ -93,15 +119,6 @@ cd relay
 npm ci
 npm run build
 node apps/vscode/build.mjs
-code --install-extension .qa/relay-diagrams-0.2.0.vsix
 ```
 
-The build prints the path to `.qa/relay-diagrams-0.2.0.vsix`. The last command installs it in VS Code. In Cursor, skip that command. Open the Command Palette, run **Extensions: Install from VSIX...** and choose the same file. This also works in VS Code if your shell doesn't know `code`.
-
-To update, pull and run the last four commands again. To remove it in Cursor, choose Uninstall on Relay Diagrams in Extensions. In VS Code, run the following command.
-
-```sh
-code --uninstall-extension steamfield.relay-diagrams
-```
-
-VS Code for the Web and virtual workspaces aren't supported.
+The last command prints the path of a `.vsix` file in `.qa/`. Install it with **Extensions: Install from VSIX...**.
