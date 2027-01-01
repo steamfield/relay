@@ -204,6 +204,8 @@ for (const zoom of [0.6, 1, 1.7]) {
   test(`at ${zoom * 100}% a part opens from where it is`, async (t) => {
     // Tall enough for the whole diagram, so opening a part doesn't scroll the page.
     const page = await zoomed(t, await article(shop), zoom, { reducedMotion: 'no-preference', height: 1600 })
+    // The camera is a file of its own. A view opened before it arrives changes at once.
+    await page.waitForLoadState('networkidle')
     await task(page, 'stock').evaluate((part) => part.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const moved = await page.evaluate(() => {
       const root = document.querySelector('[data-relay-active]')

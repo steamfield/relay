@@ -165,6 +165,8 @@ for (const [names, source] of [['short', fullWeeks], ['80-character', largest.xy
   test(`the camera carries all 480 bars with ${names} names going in and coming back`, async (t) => {
     const child = source + '\n%%@relay 1\n%%@view shop.support'
     const page = await open(t, await article(fence(shop) + fence(child)), { reducedMotion: 'no-preference' })
+    // The camera is a file of its own. A view opened before it arrives changes at once.
+    await page.waitForLoadState('networkidle')
     for (const [button, path] of [[explore(page), 'shop.support'], [back(page), 'shop']]) {
       // Read the copy in the click's own turn, before the browser can finish the transition.
       const copy = await button.evaluate((el) => {

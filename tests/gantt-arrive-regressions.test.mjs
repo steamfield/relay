@@ -29,6 +29,8 @@ const nested = fence('gantt', 'title Safer payments', '%%@relay 1', '%%@view pla
 
 test('the zoom into a story on a phone ends on its whole map', async (t) => {
   const page = await open(t, await article(nested), { ...phone, height: 1600 })
+  // The camera is a file of its own. A view opened before it arrives changes at once.
+  await page.waitForLoadState('networkidle')
   // Following the text version leaves the shop in sight, so there is a part to zoom into.
   const during = await text(page, 'books').evaluate((link) => {
     link.click()
