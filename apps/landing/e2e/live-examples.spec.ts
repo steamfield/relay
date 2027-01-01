@@ -1,4 +1,4 @@
-/** The examples in the docs: a reader edits the source, and the drawing follows. */
+/** The examples in the docs: their source is there to edit, and the drawing follows. */
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
@@ -15,8 +15,7 @@ const parts = (page: Page) =>
 
 async function edit(page: Page, path = "/docs/getting-started/") {
   await page.goto(path);
-  await article(page).getByRole("button", { name: "Edit", exact: true }).first().click();
-  await expect(file(page)).toBeFocused();
+  await expect(file(page)).toBeEditable();
 }
 
 async function replace(page: Page, from: string, to: string) {
@@ -29,13 +28,14 @@ test("an edit changes the drawing, and Reset brings the example back", async ({ 
   await edit(page);
   const original = await file(page).inputValue();
   const reset = article(page).getByRole("button", { name: "Reset" });
-  await expect(reset).toBeDisabled();
+  await expect(reset).toBeHidden();
   await replace(page, "lab[Repair lab]", "lab[Repair lab] --> parts[(Parts)]");
   await expect.poll(() => parts(page)).toEqual(["desk", "lab", "parts"]);
   await reset.click();
   await expect(file(page)).toHaveValue(original);
   await expect.poll(() => parts(page)).toEqual(["desk", "lab"]);
-  await expect(reset).toBeDisabled();
+  await expect(reset).toBeHidden();
+  await expect(file(page)).toBeFocused();
   expect(await pastTheEdge(page)).toBe(0);
 });
 
@@ -46,7 +46,40 @@ test("a mistake is named by the line the reader sees, and the last drawing stays
   await replace(page, '%%@send desk -> lab "Quote?"', '%%@send desk -> lap "Quote?"');
   await expect(article(page).getByText(/^Line 6: Unknown node lap\./)).toBeVisible();
   await expect(article(page).locator('[data-mark="error"]')).toHaveText(/desk -> lap/);
-  expect(await parts(page)).toEqual(["desk", "lab"]);
+  await expect(article(page).locator(".relay-figure [data-node]:visible")).toHaveText([
+    /Help desk/,
+    /Repair lab/,
+  ]);
+});
+
+test("the source is all there to read, and the compiler waits until a reader enters it", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  const compilers: string[] = [];
+  page.on("request", (request) => {
+    if (/\/_astro\/prepare[^/]*\.js$/.test(request.url())) compilers.push(request.url());
+  });
+  await edit(page, "/docs/author-guide/");
+  await expect(article(page).getByRole("group", { name: "Playback" }).first()).toBeVisible();
+  const cut = await article(page)
+    .locator("[data-docs-editor] [data-file-scroll]")
+    .evaluateAll((all) => all.filter((box) => box.scrollHeight > box.clientHeight + 1).length);
+  expect(cut).toBe(0);
+  expect(compilers).toEqual([]);
+  await file(page).focus();
+  await expect.poll(() => compilers.length).toBe(1);
+});
+
+test("the published drawing plays until an edit replaces it", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await edit(page);
+  await file(page).focus();
+  await article(page).getByRole("button", { name: "Play from start" }).first().click();
+  await expect(article(page).getByRole("button", { name: "Pause" }).first()).toBeVisible();
+  await expect(article(page).locator(".docs-live-stage")).toHaveCount(0);
+  await replace(page, "Repair lab", "Paint shop");
+  await expect(article(page).locator(".docs-live-stage")).toContainText("Paint shop");
 });
 
 test("Playground opens what the reader wrote", { tag: "@desktop" }, async ({ page }) => {
@@ -83,15 +116,14 @@ for (const colorScheme of ["light", "dark"] as const)
 
 // Chromium logs the blocked download as an error of its own.
 unguarded(
-  "when the compiler doesn't load, the listing and its drawing stay",
+  "when the compiler doesn't load, an edit says so and the drawing stays",
   { tag: "@desktop" },
   async ({ page }) => {
     await page.goto("/docs/getting-started/");
     await expect(article(page).getByRole("group", { name: "Playback" }).first()).toBeVisible();
     await page.route(/\/_astro\/.*\.js$/, (route) => route.abort());
-    await article(page).getByRole("button", { name: "Edit", exact: true }).first().click();
-    await expect(article(page).getByRole("button", { name: /Didn’t load/ })).toBeVisible();
-    await expect(article(page).getByRole("textbox")).toHaveCount(0);
+    await replace(page, "Repair lab", "Paint shop");
+    await expect(article(page).getByText(/^The compiler didn’t load/)).toBeVisible();
     await expect(article(page).locator(".relay-figure").first()).toBeVisible();
   },
 );

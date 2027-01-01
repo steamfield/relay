@@ -30,7 +30,7 @@ for (const { id, parts, caption } of [
       timeout: DEMO_TIMEOUT,
     });
     await expect(article(page).getByRole("heading", { name: caption }).first()).toBeVisible();
-    await expect(article(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
+    await expect(article(page).getByRole("textbox", { name: "Mermaid" })).toBeEditable();
   });
 
 for (const id of ["publish", "render"])
@@ -55,8 +55,8 @@ test("the two edits the VS Code guide suggests do what it says", { tag: "@deskto
   page,
 }) => {
   await page.goto("/docs/vscode/");
-  await article(page).getByRole("button", { name: "Edit", exact: true }).click();
   const file = article(page).getByRole("textbox");
+  await expect(file).toBeEditable();
   const original = await file.inputValue();
   await file.fill(original.replace("[Worker]", "[Printer]"));
   await expect(visibleParts(page)).toContainText(["App", "Printer"]);

@@ -1,10 +1,7 @@
 ---
-/**
- * The box a file is edited in, printed at build time, with Copy and Open in Playground. `createEditor`,
- * `createProblemNote`, `connectCopy` and `followFile` take it over.
- */
-import CodeActions from "../code/CodeActions.astro";
-import { LINE, tokensOf } from "./syntax";
+/** A file to edit, printed at build time, with Copy and Open in Playground over it. */
+import { publishedLink } from "../code/playground-link";
+import { editorMarkup, FRAME } from "./editor-markup";
 
 interface Props {
   id: string;
@@ -17,60 +14,12 @@ interface Props {
   readonly?: boolean;
   class?: string;
 }
-const {
-  id,
-  name,
-  lines,
-  markdown = lines.join("\n"),
-  readonly = false,
-  class: className,
-} = Astro.props;
+const { markdown, class: className, ...file } = Astro.props;
+const html = editorMarkup({
+  ...file,
+  link: await publishedLink(markdown ?? file.lines.join("\n")),
+  controls: await Astro.slots.render("default"),
+});
 ---
 
-<div
-  class:list={[
-    "border-relay-stroke bg-relay-paper rounded-part plate-store has-[textarea:focus-visible]:outline-relay-action flex flex-col border outline-offset-2 has-[textarea:focus-visible]:outline-2",
-    className,
-  ]}
->
-  <div class="flex min-h-11 flex-wrap items-center justify-end pr-1 pl-3 text-sm">
-    <label for={id} class="text-relay-ink mr-auto pr-2 leading-9 font-semibold">
-      {name}
-    </label>
-    <slot />
-    <CodeActions markdown={markdown} />
-  </div>
-  <div data-file-scroll class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-    <div class="relative min-h-full font-mono text-code leading-[1.55] wrap-break-word [counter-reset:line]">
-      <div aria-hidden="true" data-file-sheet class="pb-3">
-        {lines.map((line) => (
-          <div class={LINE} data-text={line}>
-            {tokensOf(line).map(({ text, className }) => (
-              <span class={className} set:text={text} />
-            ))}
-          </div>
-        ))}
-      </div>
-      <textarea
-        id={id}
-        data-file-text
-        readonly={readonly}
-        spellcheck="false"
-        autocapitalize="off"
-        autocomplete="off"
-        class="caret-relay-ink absolute inset-0 block size-full resize-none overflow-hidden bg-transparent pr-3 pb-3 pl-11 text-transparent outline-none"
-        set:text={lines.join("\n")}
-      />
-    </div>
-  </div>
-  <div role="status">
-    <p
-      data-note
-      hidden
-      class="bg-relay-waiting text-relay-on-waiting px-3 py-2.5 text-sm leading-snug"
-    >
-      <strong data-note-title class="block font-semibold"></strong>
-      <span data-note-detail></span>
-    </p>
-  </div>
-</div>
+<div class:list={[FRAME, className]} set:html={html} />

@@ -121,23 +121,29 @@ test.describe("in the docs", { tag: "@desktop" }, () => {
     await expect(sourceIn(await openedBy(page, link))).toHaveValue(text);
   });
 
-  test("no guide has a diagram's source without the link", async ({ page }) => {
-    const names = readdirSync(guides)
-      .filter((name) => name.endsWith(".md"))
-      .filter((name) => /^`{3,}mermaid/m.test(readFileSync(join(guides, name), "utf8")));
+  test("no guide shows a diagram's source without the link", async ({ page }) => {
+    const names = readdirSync(guides).filter(
+      (name) =>
+        name.endsWith(".md") && /^`{3,}mermaid/m.test(readFileSync(join(guides, name), "utf8")),
+    );
     expect(names.length).toBeGreaterThan(3);
     for (const name of names) {
       await page.goto(`/docs/${name.replace(".md", "")}/`);
       const sources = page
         .getByRole("article")
-        .locator("pre[data-language=mermaid], pre[data-language=markdown]");
+        .locator(
+          ":is(pre, [data-docs-editor]):is([data-language=mermaid], [data-language=markdown])",
+        );
+      expect(await sources.count(), name).toBeGreaterThan(0);
       const bare = await sources.evaluateAll((all) =>
         all
-          .filter((pre) => !pre.parentElement?.querySelector("a[href*='#playground/']"))
-          .map((pre) => pre.textContent),
+          .filter((source) => {
+            const box = source.closest("[data-docs-editor], [data-docs-example]");
+            return !box?.querySelector("a[href*='#playground/']");
+          })
+          .map((source) => source.textContent),
       );
       expect(bare, name).toEqual([]);
-      expect(await sources.count(), name).toBeGreaterThan(0);
     }
   });
 
@@ -160,7 +166,7 @@ for (const width of [320, 390])
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/docs/getting-started/");
-    const example = page.getByRole("article").locator("[data-docs-example]").first();
+    const example = page.getByRole("article").locator("[data-docs-editor]").first();
     const copy = example.getByRole("button", { name: "Copy", exact: true });
     const link = example.getByRole("link", { name: OPEN });
     await expect(copy).toBeVisible();

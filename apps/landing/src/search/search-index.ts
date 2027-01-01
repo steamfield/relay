@@ -8,10 +8,22 @@ const DOCS_PAGES = "docs/*/index.html";
 
 /**
  * What Markdown turns into: text, headings, lists, listings and tables. Everything else in an article is a
- * drawing, whose words are in the listing beside it, or a live example, whose controls and editor aren't
- * part of the guide.
+ * drawing, whose words are in the source above it, or a guide's demo, whose controls and editor aren't part
+ * of the guide.
  */
-const WRITTEN = ["p", "h2", "h3", "h4", "ul", "ol", "blockquote", "pre", ".docs-table"];
+const WRITTEN = [
+  "p",
+  "h2",
+  "h3",
+  "h4",
+  "ul",
+  "ol",
+  "blockquote",
+  "pre",
+  ".docs-code",
+  ".docs-editor",
+  ".docs-table",
+];
 const NOT_WRITTEN = `[data-docs-article] > ${WRITTEN.map((part) => `:not(${part})`).join("")}`;
 
 /** Thrown when the search index can't be made, which stops the build. */

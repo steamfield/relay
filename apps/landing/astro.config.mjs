@@ -8,6 +8,7 @@ import { defineConfig } from "astro/config";
 import { codeBars } from "./src/docs/code-bars.ts";
 import { relayCommands } from "./src/docs/highlight.ts";
 import { sourceListing } from "./src/docs/listing.ts";
+import { listingEditors } from "./src/docs/listing-editors.ts";
 import { publishedLinks } from "./src/docs/page-links.ts";
 import { pageText } from "./src/docs/page-text.ts";
 import { tableBoxes } from "./src/docs/table-box.ts";
@@ -36,6 +37,7 @@ export default defineConfig({
         [publishedLinks, { root: repo }],
         sourceListing,
         [remarkRelay, { plain: true, mode: "auto", width: ARTICLE_WIDTH }],
+        listingEditors,
       ],
       rehypePlugins: [tableBoxes, codeBars],
       // The pages show what an author types, quotes and dashes included.

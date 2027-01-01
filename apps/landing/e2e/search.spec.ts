@@ -101,8 +101,8 @@ test("Escape goes back to the link the keyboard was on", { tag: "@desktop" }, as
 
 test("a slash typed in the page's editor stays there", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/docs/author-guide/");
-  await page.getByRole("article").getByRole("button", { name: "Edit" }).first().click();
   const editor = page.getByRole("article").getByRole("textbox").first();
+  await expect(editor).toBeEditable();
   const before = await editor.inputValue();
   await editor.press("End");
   await page.keyboard.press("/");

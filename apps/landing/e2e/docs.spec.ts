@@ -210,17 +210,17 @@ unguarded(
   },
 );
 
-test("a listing is copied as it is written", { tag: "@desktop" }, async ({ page, context }) => {
+test("source is copied as it is written", { tag: "@desktop" }, async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/docs/large-systems/");
-  const listing = article(page).locator("pre").first();
+  const file = article(page).getByRole("textbox").first();
   const button = article(page).getByRole("button", { name: "Copy", exact: true }).first();
   await expect(button).not.toHaveAttribute("data-copy-install");
   await button.click();
   await expect(article(page).getByRole("button", { name: "Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^```mermaid\nflowchart LR\n {2}\w[\s\S]*%%@relay 1\n[\s\S]*```$/);
-  expect(copied).toBe((await listing.textContent())?.trimEnd());
+  await expect(file).toHaveValue(copied);
 });
 
 test("the button beside the install command is marked, so analytics can count it", {

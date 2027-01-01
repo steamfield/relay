@@ -14,11 +14,12 @@ npm run verify                  # types, lint, unit tests, build, the Worker, br
 | `src/layouts` | The document around a page: head, theme and motion gates, header and footer. `DocsLayout` adds the list of pages and the outline. |
 | `src/sections/<name>` | One section of the page: its markup, copy and script. |
 | `src/components` | Markup the sections share: headings, buttons, the two-way switch, the install command and the logo. `docs/` has what only a docs page uses. |
-| `src/docs` | Turns the files in the repository's `docs/` into pages. `pages.ts` is their list and order. |
+| `src/docs` | Turns the files in the repository's `docs/` into pages. `pages.ts` is their list and order. A `mermaid` fence becomes an editor over its drawing, and a Markdown file with one in it gets the two actions. |
 | `src/analytics` | Page views and four named clicks, without cookies. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
-| `src/live` | A file the reader can edit beside its drawing: the editor, the compiler in the browser, and the movement from one drawing to the next. The writing section, the kinds of diagram and the docs' examples use it. |
+| `src/code` | The two actions every Relay example has, Copy and Open in Playground, and `CodeExample`, which puts them over a file to read. Never print a diagram's source in a plain `pre`. |
+| `src/live` | A file the reader can edit beside its drawing: the editor, with the same two actions over it, the compiler in the browser, and the movement from one drawing to the next. The writing section, the kinds of diagram and the docs' examples use it. |
 | `src/agent` | The agent's session: its script, the drawing that follows it, and when it plays. `tests/agent-session.test.mjs` in the root holds its transcript to what the command prints. |
 | `src/search` | The docs search: the index the build writes with Pagefind, and the dialog. `npm run dev` writes no index, so search works only in a build. |
 | `src/colors` | The colors guide's demo, and the ready palettes the landing page's docs site offers too. They are in `palettes.ts`. |
