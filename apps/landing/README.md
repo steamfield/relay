@@ -66,15 +66,17 @@ A Gantt chart never plays. It needs code for today's line, and to go from a task
 
 The site is a Cloudflare Worker that only serves files. `wrangler.jsonc` names the folder and the domain, and `public/_headers` sets caching and security headers. Playground has a stricter policy than the rest.
 
+A push to `main` deploys the site. Cloudflare builds the commit and puts it live about a minute later, and shows the result on the commit as the check "Workers Builds: relay". It doesn't wait for the tests in `library.yml`, so a commit that fails them still goes live. The build's settings are in the Cloudflare dashboard, under the `relay` Worker.
+
 ```sh
 npm run build && npm run serve  # the build as the Worker serves it, on this machine
 npm run test:worker             # its headers, redirects and 404 page
 npm run deploy                  # builds Playground and the site, tests the Worker, uploads it
 ```
 
-`deploy` needs a Cloudflare login (`npx wrangler login`). To go back to the version before, run `npx wrangler rollback`.
+Use `deploy` to put the site live without a push. It uploads the files you have, committed or not, and the next push to `main` replaces them. To go back to the version before, run `npx wrangler rollback`, and fix or revert the commit before the next push. Both need a Cloudflare login (`npx wrangler login`).
 
-`PUBLIC_POSTHOG_KEY` turns analytics on, and only `deploy` sets it. It's a public key that ends up in the page. Without it nothing is loaded or sent, so development, tests and CI stay out of the numbers. Playground and Read never have analytics.
+`PUBLIC_POSTHOG_KEY` turns analytics on. `deploy` sets it, and the site Cloudflare builds has it too. It's a public key that ends up in the page. Without it nothing is loaded or sent, so development, tests and CI stay out of the numbers. Playground and Read never have analytics.
 
 ## Tests
 
