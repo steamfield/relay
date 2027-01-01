@@ -1,7 +1,8 @@
 /** Tells a Relay example from other code in the docs, and gives the file it stands for. */
 import { mermaidFile } from "../code/mermaid-file.ts";
 
-const DIAGRAM = /^ *`{3,}mermaid\b/m;
+/** A fence can be backticks or tildes, with a space before its language. */
+const DIAGRAM = /^ *(?:`{3,}|~{3,}) *mermaid\b/m;
 
 /**
  * Whether a block of code is a diagram or a Markdown file with one in it.

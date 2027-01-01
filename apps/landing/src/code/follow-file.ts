@@ -5,7 +5,7 @@ import { playgroundLink } from "./playground-link";
 
 /**
  * Keeps the link in `example` on the file as it is now. A file no link can hold, such as an empty one, gets
- * the address of Playground itself.
+ * the address of Playground itself. Making a link takes a moment, so a press that comes sooner waits for it.
  *
  * @param markdown The whole file at the time of the call.
  * @returns Makes the link again. Call it after every change.
@@ -13,10 +13,22 @@ import { playgroundLink } from "./playground-link";
  */
 export function followFile(example: HTMLElement, markdown: () => string): () => Promise<void> {
   const open = find<HTMLAnchorElement>(example, "[data-open-playground]");
-  return async () => {
+  let held = markdown();
+
+  async function update() {
     const file = markdown();
     const link = await playgroundLink(file);
     // A later change makes its own link.
-    if (file === markdown()) open.href = link ?? site.playground;
-  };
+    if (file !== markdown()) return;
+    open.href = link ?? site.playground;
+    held = file;
+  }
+
+  open.addEventListener("click", async (event) => {
+    if (held === markdown()) return;
+    event.preventDefault();
+    await update();
+    window.open(open.href, "_blank", "noopener");
+  });
+  return update;
 }

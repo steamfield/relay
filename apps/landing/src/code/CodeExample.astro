@@ -38,9 +38,16 @@ const { name, markdown, barClass, class: className, ...data } = Astro.props;
   import { find } from "../dom/find";
   import { connectCopy } from "./connect-copy";
 
-  for (const example of document.querySelectorAll<HTMLElement>("[data-code-example]"))
-    connectCopy(example, {
-      text: () => example.dataset.markdown ?? "",
-      select: () => selectContents(find(example, "[data-code]")),
+  for (const example of document.querySelectorAll<HTMLElement>("[data-code-example]")) {
+    const code = find(example, "[data-code]");
+    const text = () => example.dataset.markdown ?? "";
+    connectCopy(example, { text, select: () => selectContents(code) });
+    // The lines can leave part of the file out. Whoever copies all of them by hand gets the file too.
+    code.addEventListener("copy", (event) => {
+      const selected = getSelection();
+      if (![...code.children].every((line) => selected?.containsNode(line))) return;
+      event.clipboardData?.setData("text/plain", text());
+      event.preventDefault();
     });
+  }
 </script>

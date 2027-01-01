@@ -1,4 +1,5 @@
 /** Follows connections in the two published drawings of a still flowchart. */
+import { scaleOf } from './scale.js'
 
 type Hop = { part: Part; route: string; label?: string }
 type Part = { id: string; name: string; from: Hop[]; to: Hop[]; members: Part[] }
@@ -71,8 +72,7 @@ function center(map: HTMLElement, part: Part, panel?: HTMLElement) {
   const box = outlineOf(map, part)?.getBoundingClientRect()
   if (!box) return
   const bounds = map.getBoundingClientRect()
-  // A host can zoom the map. Boxes are measured on screen, and the map scrolls in its own pixels.
-  const zoom = bounds.width / map.offsetWidth
+  const zoom = scaleOf(map)
   const behavior = panel && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
   // Account for the map's own scroll before moving the page, even while it is still animating.
   const available = map.scrollHeight - map.clientHeight

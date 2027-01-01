@@ -156,6 +156,11 @@ test("code counts, and the words of drawings, page lists and links around a guid
   await openSearch(page);
   await search(page, "rehypeStringify");
   await expect(guide(page, "Publish on your site")).toBeVisible();
+  // These are only in the source of a drawing, and in a file with one.
+  await search(page, '"Scanned pages"');
+  await expect(guide(page, "Write a Relay diagram")).toBeVisible();
+  await search(page, '"The API saves it"');
+  await expect(guide(page, "Get started")).toBeVisible();
   // Every page lists this one, and only its own title counts. Quotes ask for the exact words.
   await search(page, '"Support and limits"');
   await expect(dialog(page).getByRole("group")).toHaveCount(1);

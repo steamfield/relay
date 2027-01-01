@@ -30,9 +30,9 @@ for (const place of ["Animated system diagrams from Mermaid", "Try it with your 
     await page.goto("/");
     const section = page.getByRole("region", { name: place });
     await expect(section.getByText(INSTALL, { exact: true })).toBeVisible();
-    const button = section.getByRole("button", { name: "Copy", exact: true });
     // Analytics counts presses of whatever has this attribute.
-    await expect(button).toHaveAttribute("data-copy-install");
+    const button = section.locator("[data-copy-install]");
+    await expect(button).toHaveText("Copy");
     await button.click();
     await expect(section.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(INSTALL);

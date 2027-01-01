@@ -84,7 +84,10 @@ test("the published drawing plays until an edit replaces it", { tag: "@desktop" 
 
 test("Playground opens what the reader wrote", { tag: "@desktop" }, async ({ page }) => {
   await edit(page);
-  const open = article(page).getByRole("link", { name: "Open in Playground" });
+  const open = article(page)
+    .locator("[data-docs-editor]")
+    .first()
+    .getByRole("link", { name: "Open in Playground" });
   await expect(open).toHaveAttribute("href", /\/playground\/#playground\/v1\//);
   const before = await open.getAttribute("href");
   await replace(page, "Repair lab", "Paint shop");
@@ -93,6 +96,29 @@ test("Playground opens what the reader wrote", { tag: "@desktop" }, async ({ pag
   await expect(
     playground.locator("[data-node]:visible").filter({ hasText: "Paint shop" }),
   ).toBeVisible();
+});
+
+test("a drawing edited before the page's players arrive leaves the others playing", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let asked = 0;
+  await page.route(/\/_astro\/sequence[^/]*\.js$/, async (route) => {
+    asked++;
+    await held;
+    await route.continue();
+  });
+  await edit(page, "/docs/author-guide/");
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await replace(page, "app[Checkout]", "app[Basket]");
+  // Longer than the pause before an edit is drawn, so it is waiting for the players too.
+  await page.waitForTimeout(1500);
+  release();
+  await expect(article(page).locator(".docs-live-stage")).toHaveCount(1);
+  await expect(article(page).getByRole("group", { name: "Playback" }).nth(2)).toBeVisible();
 });
 
 test("connected diagrams are edited together", { tag: "@desktop" }, async ({ page }) => {

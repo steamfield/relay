@@ -2,8 +2,9 @@
 import type { Point } from '../contract.js'
 import { openerOf, openMap, partIn, shownDrawing } from './gantt-shown.js'
 import type { Visit } from './gantt-visit.js'
+import { scaleOf } from './scale.js'
 
-/** The edges of something on the page, as `getBoundingClientRect` gives them. */
+/** The edges of something on the page, as `getBoundingClientRect` gives them but in the map's own pixels. */
 export type Edges = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 
 /** What a tag has to stay clear of. */
@@ -78,7 +79,12 @@ export function place(part: Edges, size: { w: number; h: number }, around: Aroun
   return free(part, size, around) ?? first
 }
 
-const edgesOf = (element: Element | Range): Edges => element.getBoundingClientRect()
+/** Measures in the pixels of a map, which a host can zoom. */
+const measureIn = (map: HTMLElement) => {
+  const scale = scaleOf(map)
+  return ({ left, top, right, bottom }: Edges): Edges =>
+    ({ left: left / scale, top: top / scale, right: right / scale, bottom: bottom / scale })
+}
 
 /** The parts of the open view that a task changes: those its paths name, and those they go through. */
 function changed({ task, root }: Visit) {
@@ -99,6 +105,8 @@ function survey(map: HTMLElement, ids: string[]) {
   const drawing = shownDrawing(map)
   // A plan can hold the system that changes, and its tasks never get a tag.
   if (!drawing || map.closest('[data-type=gantt]')) return
+  const inMap = measureIn(map)
+  const edgesOf = (element: Element) => inMap(element.getBoundingClientRect())
   const seen = edgesOf(drawing)
   // The legend of a wide sequence is a drawing of its own, which stays in sight under the one that scrolls.
   const legend = map.querySelector(`:scope > div[data-layout="${drawing.dataset.layout}"]`)
@@ -128,7 +136,7 @@ function survey(map: HTMLElement, ids: string[]) {
   return {
     start,
     parts,
-    words: [...drawn('text'), ...pins.flatMap(written), ...[...legend?.querySelectorAll('text') ?? []].map(edgesOf)],
+    words: [...drawn('text'), ...pins.flatMap(written).map(inMap), ...[...legend?.querySelectorAll('text') ?? []].map(edgesOf)],
     ends: drawn('[data-terminal]'),
     marks: drawn('[data-terminal] *'),
     faces: [...drawn('[data-node] .face'), ...pins.map(edgesOf)],

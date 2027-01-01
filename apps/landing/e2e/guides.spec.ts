@@ -62,6 +62,6 @@ test("the two edits the VS Code guide suggests do what it says", { tag: "@deskto
   await expect(visibleParts(page)).toContainText(["App", "Printer"]);
   await file.fill(original.replace("state worker", "state printer"));
   await expect(
-    article(page).getByText(/Unknown node printer\..*Use one of: app, worker\./),
+    article(page).getByText(/Unknown node printer\.\s+Use one of: app, worker\./),
   ).toBeVisible();
 });

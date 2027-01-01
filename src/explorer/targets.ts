@@ -3,8 +3,10 @@ import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
 import { asksFor, canDraw, canPlay, decodeScene, isMarked } from '../player/playable.js'
+import { scaleOf } from '../player/scale.js'
 import { entrances, openAtStart } from '../player/start.js'
 import { decodeIndex, type ViewIndex } from '../payload/playing.js'
+import { lift } from './lift.js'
 
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
@@ -19,6 +21,9 @@ function drawnAs(map: HTMLElement, layout: string, id: string) {
     `:scope > [data-layout="${layout}"] :is([data-node="${name}"], [data-group="${name}"])`,
   )
 }
+
+/** The name of a part that stays at the top while its sequence scrolls. */
+const pinOf = (map: HTMLElement, id: string) => map.querySelector(`[data-pin="${CSS.escape(id)}"]`)
 
 /** Whether a target shows these words. The legend can break them over several lines, which leaves out a space. */
 function says(drawn: Element, words: string) {
@@ -117,6 +122,7 @@ export function visibleSvg(map: HTMLElement) {
 /** Keep the same native button through player draws, mode switches and container changes. */
 export function targets(map: HTMLElement, view: View, views: Views, open: (id: string) => void) {
   const buttons = new Map<string, HTMLButtonElement>()
+  let pointed: string | undefined
   for (const { id, inside } of [...view.nodes, ...view.groups]) {
     if (!inside) continue
     const destination = views.get(join(view.path, id))!
@@ -127,8 +133,19 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     button.setAttribute('aria-label', 'Explore ' + destination.title)
     button.title = destination.title + ' · ' + insideText(inside)
     button.onclick = () => open(id)
+    // A finger opens the part at once. Nothing would take the mark off again after a tap that turns into a scroll.
+    button.onpointerenter = ({ pointerType }) => {
+      if (pointerType !== 'touch') point(id)
+    }
+    button.onpointerleave = () => point(undefined)
     buttons.set(id, button)
     map.append(button)
+  }
+  /** Lifts the part under the pointer. A step draws the map again, and then the part needs it again too. */
+  function point(id: string | undefined) {
+    pointed = id
+    const svg = id === undefined || buttons.get(id)!.hidden ? undefined : visibleSvg(map)
+    lift(map, svg && (pinOf(map, id!) ?? drawnAs(map, svg.dataset.layout!, id!)))
   }
   // Keep the entry points in sight on an asymmetric map at phone width.
   const parts = () => [...visibleSvg(map)!.querySelectorAll<SVGGElement>('[data-node]')]
@@ -136,7 +153,9 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
   function position() {
     const svg = visibleSvg(map)
     // The player opens a view with a story at its start.
-    const overflow = !view.story && !!svg && svg.getBoundingClientRect().width > map.clientWidth
+    const scale = scaleOf(map)
+    // Half a pixel is left for what the browser rounds.
+    const overflow = !view.story && !!svg && svg.getBoundingClientRect().width / scale > map.clientWidth + 0.5
     map.classList.toggle('relay-overflow', overflow)
     // A plan reads from its left edge.
     if (view.type !== 'gantt') reveal(overflow)
@@ -144,7 +163,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     for (const [id, button] of buttons) {
       const drawn = svg && drawnAs(map, svg.dataset.layout!, id)
       const face = drawn?.querySelector<SVGGraphicsElement>(drawn.matches('[data-node]') ? '.face' : 'text')
-      const pin = map.querySelector(`[data-pin="${CSS.escape(id)}"]`)
+      const pin = pinOf(map, id)
       const box = (pin ?? face)?.getBoundingClientRect()
       const bounds = pin ? box : face?.ownerSVGElement!.getBoundingClientRect()
       button.hidden =
@@ -158,14 +177,15 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
         box.left < bounds.left - 1 ||
         box.right > bounds.right + 1
       if (!box || button.hidden) continue
-      const height = Math.max(box.height, 30)
+      const height = Math.max(box.height / scale, 30)
       Object.assign(button.style, {
-        left: box.left - origin.left - map.clientLeft + map.scrollLeft + 'px',
-        top: box.top - origin.top - map.clientTop + map.scrollTop + (box.height - height) / 2 + 'px',
-        width: box.width + 'px',
+        left: (box.left - origin.left) / scale - map.clientLeft + map.scrollLeft + 'px',
+        top: (box.top - origin.top + box.height / 2) / scale - height / 2 - map.clientTop + map.scrollTop + 'px',
+        width: box.width / scale + 'px',
         height: height + 'px',
       })
     }
+    point(pointed)
   }
   // A map at its greatest height keeps it when a section opens, but what is inside it doesn't.
   const resize = new ResizeObserver(position)
@@ -179,6 +199,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     destroy() {
       resize.disconnect()
       map.removeEventListener('scroll', position)
+      lift(map, undefined)
       map.classList.remove('relay-overflow')
       view.figure.removeEventListener('relay-draw', position)
       for (const button of buttons.values()) {

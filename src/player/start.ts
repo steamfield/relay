@@ -1,4 +1,5 @@
 /** Finds where a drawing starts, and scrolls a map that is wider than its column to it. */
+import { scaleOf } from './scale.js'
 
 type Links = readonly { to: string }[]
 
@@ -27,7 +28,8 @@ export function openAtStart(map: HTMLElement, start: () => DOMRect[]) {
       const boxes = start()
       const left = Math.min(...boxes.map((box) => box.left))
       const right = Math.max(...boxes.map((box) => box.right))
-      if (boxes.length) map.scrollLeft += (left + right - map.clientWidth) / 2 - map.getBoundingClientRect().left
+      const middle = ((left + right) / 2 - map.getBoundingClientRect().left) / scaleOf(map)
+      if (boxes.length) map.scrollLeft += middle - map.clientWidth / 2
     }
     wasOverflowing = overflowing
   }

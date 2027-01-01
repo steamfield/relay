@@ -40,11 +40,21 @@
   padding: 0;
   display: block;
 }
-[data-relay-active] .relay-enter:hover,
 [data-relay-active] .relay-enter:focus-visible {
-  background: color-mix(in srgb, var(--relay-action) 7%, transparent);
   outline: 2px solid var(--relay-action);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+/* The part itself answers the pointer: one more sheet slips out from under it, in its own shape. */
+.relay-map .relay-under {
+  fill: var(--relay-action);
+  stroke: none;
+}
+.relay-map [data-group][data-lifted] text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.relay-map [data-pin][data-lifted] {
+  box-shadow: 4px 4px 0 var(--relay-action);
 }
 .relay-path {
   display: flex;

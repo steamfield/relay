@@ -1,4 +1,14 @@
 /** Captures the two maps and moves between them as a view opens or closes. */
+import { scaleOf } from '../player/scale.js'
+
+/** Measures in the pixels of `root`, which a host can zoom. */
+const measureIn = (root: HTMLElement) => {
+  const scale = scaleOf(root)
+  return (element: Element) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return new DOMRect(x / scale, y / scale, width / scale, height / scale)
+  }
+}
 
 /** Save a still of the live frame before the old player releases its drawing. */
 export function capture(root: HTMLElement, map: HTMLElement, svg: SVGSVGElement | undefined, id?: string) {
@@ -8,16 +18,17 @@ export function capture(root: HTMLElement, map: HTMLElement, svg: SVGSVGElement 
   const part = name && svg.querySelector('[data-node="' + name + '"], [data-group="' + name + '"]')
   const face = part && part.querySelector('.face')
   const copy = svg.cloneNode(true) as SVGSVGElement
+  const measure = measureIn(root)
   for (const element of [copy, ...copy.querySelectorAll('*')]) {
     for (const key of ['id', 'data-layout', 'data-node', 'data-group', 'data-packet'])
       element.removeAttribute(key)
   }
   return {
     copy,
-    graphic: svg.getBoundingClientRect(),
-    canvas: map.getBoundingClientRect(),
-    height: root.getBoundingClientRect().height,
-    anchor: face ? face.getBoundingClientRect() : undefined,
+    graphic: measure(svg),
+    canvas: measure(map),
+    height: measure(root).height,
+    anchor: face ? measure(face) : undefined,
     index: part ? Array.from(svg.children).indexOf(part) : -1,
   }
 }
@@ -43,6 +54,7 @@ export function transition(
   const child = outward ? before : after
   const anchor = parent?.anchor
   const tracks: Animation[] = []
+  const windowHeight = innerHeight / scaleOf(root)
   const stage = document.createElement('div')
   function cancel() {
     for (const animation of tracks) {
@@ -56,7 +68,7 @@ export function transition(
     !parent ||
     !child ||
     anchor.bottom <= Math.max(0, parent.canvas.top) ||
-    anchor.top >= Math.min(innerHeight, parent.canvas.bottom) ||
+    anchor.top >= Math.min(windowHeight, parent.canvas.bottom) ||
     anchor.right <= parent.canvas.left ||
     anchor.left >= parent.canvas.right
   ) {
@@ -81,7 +93,7 @@ export function transition(
   stage.inert = true
   stage.setAttribute('aria-hidden', 'true')
   root.append(stage)
-  const origin = stage.getBoundingClientRect()
+  const origin = measureIn(root)(stage)
   function place(scene: Scene, x: number, y: number, name: string) {
     const layer = document.createElement('div')
     layer.className = name
@@ -96,7 +108,7 @@ export function transition(
   const x = anchor.x + anchor.width / 2,
     y = anchor.y + anchor.height / 2
   const centerX = child.canvas.x + child.canvas.width / 2
-  const centerY = (child.canvas.top + Math.min(innerHeight, child.canvas.bottom)) / 2
+  const centerY = (child.canvas.top + Math.min(windowHeight, child.canvas.bottom)) / 2
   const dx = centerX - x,
     dy = centerY - y
   const background = place(parent, x, y, 'relay-parent')

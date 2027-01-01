@@ -213,8 +213,9 @@ unguarded(
 test("source is copied as it is written", { tag: "@desktop" }, async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/docs/large-systems/");
-  const file = article(page).getByRole("textbox").first();
-  const button = article(page).getByRole("button", { name: "Copy", exact: true }).first();
+  const example = article(page).locator("[data-docs-editor]").first();
+  const file = example.getByRole("textbox");
+  const button = example.getByRole("button", { name: "Copy", exact: true });
   await expect(button).not.toHaveAttribute("data-copy-install");
   await button.click();
   await expect(article(page).getByRole("button", { name: "Copied" })).toBeVisible();

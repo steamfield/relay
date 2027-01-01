@@ -116,7 +116,7 @@ test('the menu of examples opens in Relay’s own style and works from the keybo
   const { page } = await shell(t)
   const button = page.getByRole('button', { name: 'Examples', exact: true })
   const menu = page.getByRole('menu', { name: 'Examples' })
-  const item = (name) => menu.getByRole('menuitem', { name })
+  const item = (name) => menu.getByRole('menuitem', { name, exact: true })
   const focused = () => page.evaluate(() => document.activeElement.textContent)
   const press = async (key) => {
     await page.keyboard.press(key)
@@ -139,6 +139,7 @@ test('the menu of examples opens in Relay’s own style and works from the keybo
   await menu.waitFor({ state: 'hidden' })
   assert.equal(await button.evaluate((element) => element === document.activeElement), true)
 
+  // The letters typed before it closed don't count any more.
   await button.press('Enter')
   await page.keyboard.type('pie')
   assert.equal(await focused(), 'Pie chart Why customers called')
@@ -153,13 +154,26 @@ for (const size of [{ width: 320, height: 568 }, { width: 1280, height: 600 }])
     await page.setViewportSize(size)
     await page.getByRole('button', { name: 'Examples', exact: true }).click()
     const menu = page.getByRole('menu', { name: 'Examples' })
-    await menu.getByRole('menuitem', { name: 'Shop' }).and(page.locator(':focus')).waitFor()
+    await menu.getByRole('menuitem', { name: 'Shop', exact: true }).and(page.locator(':focus')).waitFor()
     const { x, y, width, height } = await menu.boundingBox()
     assert.ok(x >= 0 && x + width <= size.width, `from ${x} to ${x + width} px across`)
     assert.ok(y >= 0 && y + height <= size.height, `from ${y} to ${y + height} px down`)
     await menu.getByRole('menuitem', { name: 'A diagram inside a part' }).click()
     await menu.waitFor({ state: 'hidden' })
   })
+
+test('the open menu of examples stays in a window that gets narrow', async (t) => {
+  const { page } = await shell(t)
+  await page.setViewportSize({ width: 1280, height: 700 })
+  await page.getByRole('button', { name: 'Examples', exact: true }).click()
+  const menu = page.getByRole('menu', { name: 'Examples' })
+  await menu.waitFor()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.waitForFunction(() => {
+    const { left, right } = document.querySelector('#examples-menu').getBoundingClientRect()
+    return left >= 0 && right <= innerWidth
+  })
+})
 
 test('Playground is the page itself, and only Read adds to its address', async (t) => {
   const { page } = await shell(t)

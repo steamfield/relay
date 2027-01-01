@@ -52,14 +52,22 @@ export function mountExamplesMenu(button, menu, titles, choose) {
   // The browser moves the focus here as the menu opens.
   items[0].autofocus = true
 
-  menu.addEventListener('beforetoggle', ({ newState }) => {
-    if (newState !== 'open') return
+  /** Puts the menu under its button, inside the window. */
+  function place() {
     menu.style.display = 'block'
     const width = menu.offsetWidth
     menu.style.display = ''
     const { left, bottom } = button.getBoundingClientRect()
     menu.style.top = bottom + GAP + 'px'
     menu.style.left = Math.max(GAP, Math.min(left, document.documentElement.clientWidth - width - GAP)) + 'px'
+  }
+
+  menu.addEventListener('beforetoggle', ({ newState }) => {
+    typed = ''
+    if (newState === 'open') place()
+  })
+  addEventListener('resize', () => {
+    if (menu.matches(':popover-open')) place()
   })
   menu.addEventListener('keydown', (event) => {
     const { key } = event

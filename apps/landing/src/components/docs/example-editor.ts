@@ -14,9 +14,10 @@ import { drawingAfter } from "./drawing-after";
  * Connects the editor in `frame` to the drawing after it. The page keeps the drawing it was published with, and
  * its player, until the first edit. The compiler loads when the reader enters the file.
  *
+ * @param played Settles once the page's own drawings play, or never will.
  * @throws {Error} When the editor has no drawing after it, or one of its pieces is missing.
  */
-export function startExample(frame: HTMLElement): void {
+export function startExample(frame: HTMLElement, played: Promise<void>): void {
   const published = drawingAfter(frame);
   if (!published) throw new Error("An example in the docs has no drawing after it.");
   const { language = "" } = frame.dataset;
@@ -36,6 +37,8 @@ export function startExample(frame: HTMLElement): void {
   /** Puts a live copy of the published drawing in its place, for the next one to move out of. */
   async function takeOver(drawing: HTMLElement, next: string): Promise<DrawingView> {
     const first = await draw(original, source);
+    // Relay mounts the page's drawings together, and stops at one that is already playing.
+    await played;
     const html = first.ok ? first.drawing.html : next;
     const stage = document.createElement("div");
     stage.className = "docs-live-stage";

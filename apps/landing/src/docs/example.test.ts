@@ -5,6 +5,8 @@ it.each([
   ["mermaid", "pie", true],
   ["markdown", "# Shop\n\n```mermaid\npie\n```", true],
   ["markdown", "- One\n\n  ````mermaid\n  pie\n  ````", true],
+  ["markdown", "# Shop\n\n~~~mermaid\npie\n~~~", true],
+  ["markdown", "# Shop\n\n``` mermaid\npie\n```", true],
   ["markdown", "# Shop\n\nIt has no mermaid.", false],
   ["js", "const text = `\n```mermaid\npie\n```\n`", false],
   ["sh", "npm ci", false],
