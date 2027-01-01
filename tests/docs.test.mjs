@@ -136,7 +136,7 @@ for (const path of documents)
   test('every link in ' + path + ' leads to a file or a heading', () => {
     const markdown = read(path)
     const prose = markdown.replace(fence, '').replace(/`[^`\n]*`/g, '')
-    const links = [...prose.matchAll(/\]\(([^)\s]+)\)/g)].map(([, link]) => link).filter((link) => !/^https?:/.test(link))
+    const links = [...prose.matchAll(/\]\(([^)\s]+)\)/g)].map(([, link]) => link).filter((link) => !/^(https?:|vscode:extension\/)/.test(link))
     const broken = links.filter((link) => {
       const [file, anchor] = link.split('#')
       const target = file ? join(project, dirname(path), file) : join(project, path)

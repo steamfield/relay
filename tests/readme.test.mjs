@@ -29,7 +29,12 @@ const images = 'https://raw.githubusercontent.com/steamfield/relay/main/'
 const files = 'https://github.com/steamfield/relay/blob/main/'
 const docs = 'https://relay.steamfield.io/docs/'
 /** Addresses that have no single file behind them. */
-const landmarks = ['https://relay.steamfield.io/', 'https://relay.steamfield.io/playground/', docs]
+const landmarks = [
+  'https://relay.steamfield.io/',
+  'https://relay.steamfield.io/playground/',
+  docs,
+  'https://marketplace.visualstudio.com/items?itemName=steamfield.relay-diagrams',
+]
 
 /** Says whether a published page has a heading with this anchor. */
 function hasHeading(file, anchor) {

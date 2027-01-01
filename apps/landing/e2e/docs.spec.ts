@@ -78,7 +78,7 @@ for (const { id, label } of docsPages) {
     await expect(title).toHaveText(written ?? "a title in the Markdown");
     // A link that only works in the repository would have no scheme here.
     const prose = markdown.replace(/^```[\s\S]*?^```$/gm, "").replace(/`[^`\n]*`/g, "");
-    expect(prose.match(/\]\((?!https:|mailto:)[^)]*\)/g)).toBeNull();
+    expect(prose.match(/\]\((?!https:|mailto:|vscode:extension\/)[^)]*\)/g)).toBeNull();
   });
 }
 
