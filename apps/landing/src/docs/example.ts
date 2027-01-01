@@ -1,5 +1,5 @@
 /** Tells a Relay example from other code in the docs, and gives the file it stands for. */
-import { mermaidFile } from "../code/mermaid-file.ts";
+import { mermaidFile } from "../code/diagram-file.ts";
 
 /** A fence can be backticks or tildes, with a space before its language. */
 const DIAGRAM = /^ *(?:`{3,}|~{3,}) *mermaid\b/m;

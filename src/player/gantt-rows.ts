@@ -4,7 +4,7 @@ import { changesWords } from '../plan-words.js'
 import { lead, leadsTo } from './gantt-lead.js'
 import { shownDrawing } from './gantt-shown.js'
 import type { Departure } from './gantt-visit.js'
-import { scaleOf } from './scale.js'
+import { layOver, measureIn } from './scale.js'
 
 const linkTo = (task: string) => `a[data-task="${CSS.escape(task)}"]`
 
@@ -21,20 +21,12 @@ function rowFor(task: PlanData['tasks'][number], drawn: Element) {
 /** Puts every row over the outline of its task, and hides the rows of what this width or a closed section hides. */
 function placeRows(map: HTMLElement) {
   const drawing = shownDrawing(map)
-  const origin = map.getBoundingClientRect()
-  const scale = scaleOf(map)
+  const inMap = measureIn(map)
   for (const row of map.querySelectorAll<HTMLElement>(':scope > .relay-row')) {
     const ring = drawing?.querySelector(linkTo(row.dataset.task!) + ' .relay-ring')
     // A browser can keep the old size of what a closed section hides.
     row.hidden = !ring || ring.matches('details:not([open]) > :not(summary) *')
-    if (!ring || row.hidden) continue
-    const box = ring.getBoundingClientRect()
-    Object.assign(row.style, {
-      left: (box.left - origin.left) / scale - map.clientLeft + map.scrollLeft + 'px',
-      top: (box.top - origin.top) / scale - map.clientTop + map.scrollTop + 'px',
-      width: box.width / scale + 'px',
-      height: box.height / scale + 'px',
-    })
+    if (ring && !row.hidden) layOver(row, inMap(ring.getBoundingClientRect()))
   }
 }
 

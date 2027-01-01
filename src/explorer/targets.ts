@@ -3,10 +3,9 @@ import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
 import { asksFor, canDraw, canPlay, decodeScene, isMarked } from '../player/playable.js'
-import { scaleOf } from '../player/scale.js'
+import { layOver, measureIn, scaleOf } from '../player/scale.js'
 import { entrances, openAtStart } from '../player/start.js'
 import { decodeIndex, type ViewIndex } from '../payload/playing.js'
-import { lift } from './lift.js'
 
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
@@ -123,6 +122,7 @@ export function visibleSvg(map: HTMLElement) {
 export function targets(map: HTMLElement, view: View, views: Views, open: (id: string) => void) {
   const buttons = new Map<string, HTMLButtonElement>()
   let pointed: string | undefined
+  let lift: typeof import('./lift.js').lift | undefined
   for (const { id, inside } of [...view.nodes, ...view.groups]) {
     if (!inside) continue
     const destination = views.get(join(view.path, id))!
@@ -145,7 +145,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
   function point(id: string | undefined) {
     pointed = id
     const svg = id === undefined || buttons.get(id)!.hidden ? undefined : visibleSvg(map)
-    lift(map, svg && (pinOf(map, id!) ?? drawnAs(map, svg.dataset.layout!, id!)))
+    lift?.(map, svg && (pinOf(map, id!) ?? drawnAs(map, svg.dataset.layout!, id!)))
   }
   // Keep the entry points in sight on an asymmetric map at phone width.
   const parts = () => [...visibleSvg(map)!.querySelectorAll<SVGGElement>('[data-node]')]
@@ -159,7 +159,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     map.classList.toggle('relay-overflow', overflow)
     // A plan reads from its left edge.
     if (view.type !== 'gantt') reveal(overflow)
-    const origin = map.getBoundingClientRect()
+    const inMap = measureIn(map)
     for (const [id, button] of buttons) {
       const drawn = svg && drawnAs(map, svg.dataset.layout!, id)
       const face = drawn?.querySelector<SVGGraphicsElement>(drawn.matches('[data-node]') ? '.face' : 'text')
@@ -177,13 +177,9 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
         box.left < bounds.left - 1 ||
         box.right > bounds.right + 1
       if (!box || button.hidden) continue
-      const height = Math.max(box.height / scale, 30)
-      Object.assign(button.style, {
-        left: (box.left - origin.left) / scale - map.clientLeft + map.scrollLeft + 'px',
-        top: (box.top - origin.top + box.height / 2) / scale - height / 2 - map.clientTop + map.scrollTop + 'px',
-        width: box.width / scale + 'px',
-        height: height + 'px',
-      })
+      const over = inMap(box)
+      const height = Math.max(over.height, 30)
+      layOver(button, new DOMRect(over.x, over.y + (over.height - height) / 2, over.width, height))
     }
     point(pointed)
   }
@@ -194,12 +190,17 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
   map.addEventListener('scroll', position)
   view.figure.addEventListener('relay-draw', position)
   position()
+  // A file of its own, because the first download has no room for it. Without it a part still opens.
+  import('./lift.js').then((loaded) => {
+    lift = loaded.lift
+    point(pointed)
+  }, () => {})
   return {
     buttons,
     destroy() {
       resize.disconnect()
       map.removeEventListener('scroll', position)
-      lift(map, undefined)
+      point(undefined)
       map.classList.remove('relay-overflow')
       view.figure.removeEventListener('relay-draw', position)
       for (const button of buttons.values()) {

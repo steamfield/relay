@@ -2,9 +2,9 @@
 import type { Point } from '../contract.js'
 import { openerOf, openMap, partIn, shownDrawing } from './gantt-shown.js'
 import type { Visit } from './gantt-visit.js'
-import { scaleOf } from './scale.js'
+import { measureIn } from './scale.js'
 
-/** The edges of something on the page, as `getBoundingClientRect` gives them but in the map's own pixels. */
+/** The edges of something on the page, in the map's own pixels. */
 export type Edges = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 
 /** What a tag has to stay clear of. */
@@ -79,13 +79,6 @@ export function place(part: Edges, size: { w: number; h: number }, around: Aroun
   return free(part, size, around) ?? first
 }
 
-/** Measures in the pixels of a map, which a host can zoom. */
-const measureIn = (map: HTMLElement) => {
-  const scale = scaleOf(map)
-  return ({ left, top, right, bottom }: Edges): Edges =>
-    ({ left: left / scale, top: top / scale, right: right / scale, bottom: bottom / scale })
-}
-
 /** The parts of the open view that a task changes: those its paths name, and those they go through. */
 function changed({ task, root }: Visit) {
   const inside = root.dataset.relayPath + '.'
@@ -106,21 +99,19 @@ function survey(map: HTMLElement, ids: string[]) {
   // A plan can hold the system that changes, and its tasks never get a tag.
   if (!drawing || map.closest('[data-type=gantt]')) return
   const inMap = measureIn(map)
-  const edgesOf = (element: Element) => inMap(element.getBoundingClientRect())
+  const edgesOf = (element: Element): Edges => inMap(element.getBoundingClientRect())
   const seen = edgesOf(drawing)
   // The legend of a wide sequence is a drawing of its own, which stays in sight under the one that scrolls.
   const legend = map.querySelector(`:scope > div[data-layout="${drawing.dataset.layout}"]`)
   const pins = [...map.querySelectorAll('[data-pin]')]
   const drawn = (selector: string) =>
     [...drawing.querySelectorAll(selector)].map(edgesOf).filter((edges) => meet(edges, seen))
-  const { left, top } = edgesOf(map)
-  const start = { x: left + map.clientLeft - map.scrollLeft, y: top + map.clientTop - map.scrollTop }
   // A map that scrolls cuts off what is above it. At the sides a tag would make the page or the map scroll.
-  const roof = map.classList.contains(roomy) ? -Infinity : start.y
+  const roof = map.classList.contains(roomy) ? -Infinity : 0
   const bounds = {
-    left: Math.max(start.x, seen.left - reach),
+    left: Math.max(0, seen.left - reach),
     top: Math.max(roof, Math.min(seen.top, ...pins.map((pin) => edgesOf(pin).top)) - reach),
-    right: Math.min(start.x + Math.max(map.clientWidth, seen.right - seen.left), seen.right + reach),
+    right: Math.min(Math.max(map.clientWidth, seen.right - seen.left), seen.right + reach),
     bottom: seen.bottom,
   }
   const parts = ids.flatMap((id) => {
@@ -134,7 +125,6 @@ function survey(map: HTMLElement, ids: string[]) {
     return pins.includes(outline) || meet(part, seen) ? { id, part, bounds } : []
   })
   return {
-    start,
     parts,
     words: [...drawn('text'), ...pins.flatMap(written).map(inMap), ...[...legend?.querySelectorAll('text') ?? []].map(edgesOf)],
     ends: drawn('[data-terminal]'),
@@ -176,7 +166,7 @@ export function tags(visit: Visit): () => void {
     map.classList.toggle(roomy, !scrolls)
     const found = survey(map, changed(visit))
     if (!found) return
-    const { start, parts, words, ends, marks, faces } = found
+    const { parts, words, ends, marks, faces } = found
     for (const { id, part, bounds } of parts) {
       // A group has its own parts inside it, and its tag can reach over those.
       const others = faces.filter((face) => !within(face, part))
@@ -184,7 +174,7 @@ export function tags(visit: Visit): () => void {
       // Both ends of a link are one group. When it leaves no room, a tag can go between them.
       const { x, y } = free(part, size, around) ?? place(part, size, { ...around, ends: marks })
       words.push({ left: x, top: y, right: x + size.w, bottom: y + size.h })
-      shown.push(make({ x: x - start.x, y: y - start.y }, openerOf(map, id)))
+      shown.push(make({ x, y }, openerOf(map, id)))
     }
     map.append(...shown)
   }

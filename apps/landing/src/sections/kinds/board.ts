@@ -1,7 +1,7 @@
 /** Keeps the tabs, the question, the file and its drawing on the same kind of diagram. */
 import { connectCopy } from "../../code/connect-copy";
+import { mermaidFile } from "../../code/diagram-file";
 import { followFile } from "../../code/follow-file";
-import { mermaidFile } from "../../code/mermaid-file";
 import { reserveDrawings } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
