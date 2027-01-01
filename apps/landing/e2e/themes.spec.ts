@@ -324,6 +324,8 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     const controls = await holdFiles(page, /\/ThemesDemo\.astro[^/]*\.js$/);
     await page.goto(GUIDE, { waitUntil: "commit" });
     await expect(drawing(page)).toBeVisible();
+    // The drawing can show before the rest of the page has arrived, and `places` measures what is after it.
+    await expect(page.locator("[data-docs-article] h2").first()).toBeAttached();
     await page.evaluate(() => document.fonts.ready);
     await expect(answer(page, "Theme", "Press")).toHaveCount(0);
     const before = await places(page);
