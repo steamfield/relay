@@ -215,7 +215,9 @@ test('an invalid edit during a move between views blocks export, and its repair 
   await playground.settled('error')
   assert.equal(await playground.article.getByText(/^Previous version/).count(), 1)
   assert.match(await playground.get('issues').innerText(), /Unknown node missing/)
-  for (const name of ['svg', 'copy', 'save']) assert.equal(await playground.get(name).isDisabled(), true, name)
+  for (const name of ['svg', 'copy']) assert.equal(await playground.get(name).isDisabled(), true, name)
+  // The author can still save unfinished source.
+  assert.equal(await playground.get('save').isEnabled(), true)
 
   await playground.get('input').fill(shop)
   await playground.settled('ready')
