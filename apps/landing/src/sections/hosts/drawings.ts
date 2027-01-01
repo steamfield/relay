@@ -1,6 +1,8 @@
 /** Publishes one file per theme so the page needs only its opening drawing and five legend samples. */
+import { outDir } from "astro:config/server";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { prepareDocument, type ThemeName } from "@steamfield/relay/publish";
 import { renderSvg } from "@steamfield/relay/render";
 import { type Palette, palettes } from "../../colors/palettes";
@@ -51,9 +53,9 @@ async function publishTheme({ id, name }: SiteTheme) {
   }
   const contents = JSON.stringify(drawings);
   const hash = createHash("sha256").update(contents).digest("hex").slice(0, 12);
-  // Vite serves the project folder in development. Astro writes the static site to dist.
+  // Vite serves the project folder in development. A build can go to any folder.
   const folder = import.meta.env.DEV ? ".astro-cache" : "_astro";
-  const path = import.meta.env.DEV ? folder : `dist/${folder}`;
+  const path = import.meta.env.DEV ? folder : fileURLToPath(new URL(folder, outDir));
   const file = `checkout-${id}.${hash}.json`;
   await mkdir(path, { recursive: true });
   await writeFile(`${path}/${file}`, contents);

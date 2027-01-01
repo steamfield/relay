@@ -4,7 +4,7 @@
  * no request ever leaves the machine.
  */
 import { readFile } from "node:fs/promises";
-import { extname, join, resolve } from "node:path";
+import { extname, join, relative, resolve } from "node:path";
 import { devices } from "@playwright/test";
 import {
   type Build,
@@ -52,6 +52,15 @@ test.describe("a build with a key", { tag: "@desktop" }, () => {
       Object.defineProperty(navigator, "userAgentData", { get: () => undefined });
     }),
   );
+
+  // Written to `dist` instead, they make the server of every other test reload and drop its requests.
+  test("has the manual's drawings in its own folder", async () => {
+    const files = (await filesIn(build.folder)).map((file) => relative(build.folder, file));
+    const themes = files.flatMap(
+      (file) => file.match(/^_astro\/checkout-(\w+)\.\w+\.json$/)?.[1] ?? [],
+    );
+    expect(themes.sort()).toEqual(["blocks", "blueprint", "press", "switchboard", "transit"]);
+  });
 
   test("sends one page view after the first input, without the query, hash or full referrer", async ({
     page,
