@@ -43,6 +43,7 @@ async function bundle(extension, entry, out, platform) {
 
 async function writeMetadata(dir) {
   const { name, version, publisher, displayName, description, engines } = manifest
+  const { categories, keywords, icon, homepage, repository, bugs } = manifest
   await writeFile(
     join(dir, 'extension.vsixmanifest'),
     `<?xml version="1.0" encoding="utf-8"?>
@@ -51,11 +52,21 @@ async function writeMetadata(dir) {
     <Identity Language="en-US" Id="${name}" Version="${version}" Publisher="${publisher}"/>
     <DisplayName>${displayName}</DisplayName>
     <Description xml:space="preserve">${description}</Description>
-    <Categories>Visualization,Other</Categories>
+    <Tags>${keywords.join(',')}</Tags>
+    <Categories>${categories.join(',')}</Categories>
+    <GalleryFlags>Public</GalleryFlags>
+    <License>extension/LICENSE.txt</License>
+    <Icon>extension/${icon}</Icon>
     <Properties>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="${engines.vscode}"/>
       <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace"/>
       <Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="true"/>
+      <Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="${repository.url}"/>
+      <Property Id="Microsoft.VisualStudio.Services.Links.Getstarted" Value="${repository.url}"/>
+      <Property Id="Microsoft.VisualStudio.Services.Links.GitHub" Value="${repository.url}"/>
+      <Property Id="Microsoft.VisualStudio.Services.Links.Support" Value="${bugs.url}"/>
+      <Property Id="Microsoft.VisualStudio.Services.Links.Learn" Value="${homepage}"/>
+      <Property Id="Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown" Value="true"/>
     </Properties>
   </Metadata>
   <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation>
@@ -63,6 +74,9 @@ async function writeMetadata(dir) {
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true"/>
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/CHANGELOG.md" Addressable="true"/>
+    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true"/>
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/${icon}" Addressable="true"/>
   </Assets>
 </PackageManifest>`,
   )
@@ -77,6 +91,7 @@ async function writeMetadata(dir) {
   <Default Extension="js" ContentType="application/javascript"/>
   <Default Extension="cjs" ContentType="application/javascript"/>
   <Default Extension="css" ContentType="text/css"/>
+  <Default Extension="png" ContentType="image/png"/>
   <Default Extension="svg" ContentType="image/svg+xml"/>
   <Default Extension="woff2" ContentType="font/woff2"/>
 </Types>`,
@@ -94,7 +109,9 @@ async function stageExtension(dir, notices) {
     await bundle(extension, 'markdown-page', 'media/markdown.js', 'browser'),
   ]
   const inputs = [...new Set(bundles.flat())].sort()
-  for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
+  for (const file of ['package.json', 'README.md', 'CHANGELOG.md'])
+    await copyFile(join(here, file), join(extension, file))
+  await copyFile(join(project, 'LICENSE'), join(extension, 'LICENSE.txt'))
   for (const folder of ['syntaxes', 'snippets', 'icons'])
     await cp(join(here, folder), join(extension, folder), { recursive: true })
   for (const font of ['bitter', 'rubik'])

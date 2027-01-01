@@ -250,6 +250,12 @@ test('the extension carries its notices and is the same every time', async (t) =
     execFileSync('unzip', ['-p', paths[0], 'extension/THIRD-PARTY-NOTICES.txt'], { encoding: 'utf8' }),
     'Extension notices\n',
   )
+  // A store refuses a listing whose manifest names a file the archive doesn't have.
+  const packed = execFileSync('zipinfo', ['-1', paths[0]], { encoding: 'utf8' }).split('\n')
+  const listing = execFileSync('unzip', ['-p', paths[0], 'extension.vsixmanifest'], { encoding: 'utf8' })
+  const assets = [...listing.matchAll(/<Asset Type="[^"]*\.(\w+)" Path="([^"]+)"/g)]
+  assert.deepEqual(assets.map(([, type]) => type).sort(), ['Changelog', 'Default', 'Details', 'License', 'Manifest'])
+  assert.deepEqual(assets.filter(([, , path]) => !packed.includes(path)), [])
   // Both builds can finish inside one clock tick, so also check that no real time was stored.
   const times = execFileSync('zipinfo', ['-T', paths[0]], { encoding: 'utf8' }).match(/\d{8}\.\d{6}/g)
   assert.deepEqual([...new Set(times)], ['19800101.000000'])
