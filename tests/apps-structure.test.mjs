@@ -293,6 +293,7 @@ async function preview(t, markdown, panel) {
   await page.exposeFunction('relayPost', (message) => receive(message))
   await page.addInitScript(() => {
     window.acquireVsCodeApi = () => ({ postMessage: (message) => void window.relayPost(message) })
+    window.addEventListener('message', ({ data }) => data.op === 'render' && (window.relayDrawing = data))
   })
   await page.route(origin + '/**', async (route) => {
     const { pathname } = new URL(route.request().url())
@@ -348,4 +349,19 @@ test('the VS Code preview plays a flowchart when states fail to load', { timeout
   assert.equal(await states.locator('svg').filter({ visible: true }).count(), 1)
   assert.equal(await states.getByRole('button', { name: /^Play/ }).count(), 0)
   assert.match(await page.locator('body').innerText(), /Could not load .*\bstate\b/)
+})
+
+test('the VS Code preview stays on a step that an edit interrupts', { timeout: 30000 }, async (t) => {
+  const markdown = '```mermaid\nflowchart LR\nshop --> bank\nbank --> store\n%%@relay 1\n%%@view pay "Pay"\n' +
+    '%%@step ask "Ask"\n%%@send shop -> bank\n%%@step keep "Keep"\n%%@send bank -> store\n```\n'
+  const page = await preview(t, markdown)
+  await page.getByRole('button', { name: 'Keep', exact: true }).click()
+  await page.getByText(/^Playing · Step 2 of 2$/).waitFor()
+  // Each key pressed announces an update, and the last one is drawn.
+  await page.evaluate(() => {
+    for (const message of [{ op: 'pending' }, { op: 'pending' }, window.relayDrawing]) window.postMessage(message, '*')
+  })
+  await page.getByText(/^Paused · Step \d of 2$/).waitFor()
+  await page.locator('#save:enabled').waitFor()
+  assert.equal(await page.locator('#target').innerText(), 'pay · keep')
 })

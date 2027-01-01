@@ -15,7 +15,7 @@ const article = document.querySelector('main')
 article.dataset.relayHistory = 'off'
 const save = document.getElementById('save')
 const source = document.getElementById('source')
-let mounted, previous, pending
+let mounted, previous, pending, held
 let generation = 0
 
 function selection(op) {
@@ -36,7 +36,7 @@ save.addEventListener('click', () => selection('export'))
 source.addEventListener('click', () => selection('reveal'))
 
 function restore(message) {
-  const active = mounted?.current()
+  const active = held ?? mounted?.current()
   if (!active || previous.ticket.uri !== message.ticket?.uri) return {}
   const rootIndex = Number(active.element.dataset.relayBlock)
   const root = previous.roots[rootIndex][0]
@@ -56,11 +56,14 @@ function show(message) {
   pending = true
   errors.replaceChildren()
   if (message.op === 'pending' && !message.clear) {
+    // Pausing a step on its way selects the one before it, so the reader's place is taken first.
+    held ??= mounted?.current()
     previous?.roots?.forEach((_, i) => mounted?.current(i)?.player?.pause())
     article.inert = true
     return
   }
   const options = restore(message)
+  held = undefined
   mounted?.destroy()
   mounted = undefined
   previous = undefined
