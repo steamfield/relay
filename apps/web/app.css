@@ -74,6 +74,38 @@ body { margin: 0 }
   outline: 2px solid var(--relay-action);
   outline-offset: 2px;
 }
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - var(--bar-height) - 6px);
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--relay-paper);
+  color: var(--relay-ink);
+}
+.menu button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 550 14px/1.4 system-ui, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+.menu small { color: var(--relay-muted); font-size: 13px; font-weight: 400 }
+.menu button:is(:hover, :focus) { background: var(--soft); outline: none }
+.menu button:focus-visible { outline: 2px solid var(--relay-action); outline-offset: -2px }
 #theme[aria-pressed=true] { color: var(--relay-action); background: var(--soft) }
 #read { width: min(100% - 2 * var(--gutter), 990px); margin: auto; padding-bottom: 96px }
 .read-tools { gap: 12px; padding: 16px 0; flex-wrap: wrap }

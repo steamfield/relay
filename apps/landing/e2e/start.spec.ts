@@ -1,18 +1,19 @@
 /** What a visitor can do next: open the playground, install Relay, or read the docs. */
 import { test as unguarded } from "@playwright/test";
 import { footerTop, heightSettles } from "./support/measure";
+import { openedBy } from "./support/playground";
 import { expect, test } from "./support/test";
 
 const INSTALL = "npm install @steamfield/relay";
 
-test("the last button opens the playground", { tag: "@desktop" }, async ({ page }) => {
+test("the last button opens the playground in a new tab", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/");
-  await page
+  const button = page
     .getByRole("region", { name: "Try it with your own diagram" })
-    .getByRole("link", { name: "Open the playground" })
-    .click();
-  await expect(page).toHaveURL(/\/playground\/$/);
-  await expect(page).toHaveTitle(/playground/i);
+    .getByRole("link", { name: "Open the playground" });
+  const playground = await openedBy(page, button);
+  await expect(playground).toHaveURL(/\/playground\/$/);
+  await expect(playground).toHaveTitle(/playground/i);
 });
 
 for (const place of ["Animated system diagrams from Mermaid", "Try it with your own diagram"]) {

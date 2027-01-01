@@ -6,6 +6,7 @@ import { webServer } from '../scripts/web/server.mjs'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { maxBytes, matchesEdit, openDocument, openFile } from '../apps/web/read/files.mjs'
+import { chooseExample } from './examples-menu.mjs'
 
 const fixture = await readFile('Examples/relay-walkthrough.md', 'utf8')
 const source = fixture.replaceAll('\n', '\r\n')
@@ -110,7 +111,7 @@ test('open, edit and download exactly the second fence, restore focus and protec
   assert.equal(file.suggestedFilename(), 'sample.revised.md')
   assert.equal(await readFile(await file.path(), 'utf8'), revised)
   page.once('dialog', (d) => d.dismiss())
-  await page.locator('#examples').selectOption('shop')
+  await chooseExample(page, 'shop')
   assert.equal(await page.locator('#filename').innerText(), 'sample.md · Edited')
 })
 
@@ -247,7 +248,7 @@ test('a valid document gets no card about the shape of its drawings', async (t) 
 
 test('nested source inspection follows the visible view and cancel restores the same keyboard anchor', async (t) => {
   const page = await setup(t)
-  await page.locator('#examples').selectOption('shop')
+  await chooseExample(page, 'shop')
   await page.getByRole('button', { name: 'Explore Payments', exact: true }).click()
   await page.getByText('Source · Lines 32–42', { exact: true }).waitFor()
   await page.locator('#article .read-source summary').click()
@@ -382,7 +383,7 @@ test('a visible error leaves nested navigation reachable on phone and desktop', 
   for (const width of [360, 1120]) {
     const page = await setup(t, width)
     await page.setViewportSize({ width, height: 640 })
-    await page.locator('#examples').selectOption('shop')
+    await chooseExample(page, 'shop')
     await page.getByText('Shop.md', { exact: true }).waitFor()
     await page.waitForFunction(() => document.querySelectorAll('#article .read-source').length === 1)
     const enter = page.getByRole('button', { name: 'Explore Payments', exact: true }).first()
@@ -406,7 +407,7 @@ test('opening another document during the first compiler load skips the earlier 
   const page = await setup(t, 1120, 'read', hold)
   const workers = []
   page.on('worker', (worker) => workers.push(new URL(worker.url()).pathname))
-  await page.locator('#examples').selectOption('shop')
+  await chooseExample(page, 'shop')
   await page.locator('#theme').click()
   hold.resolve()
   await page.getByText('Shop.md', { exact: true }).waitFor()

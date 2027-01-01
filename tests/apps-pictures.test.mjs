@@ -14,6 +14,7 @@ import { value } from './fixtures.mjs'
 import { toHex } from './palettes.mjs'
 import { pieSource } from './pictures-fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
+import { chooseExample, exampleKeys } from './examples-menu.mjs'
 
 const server = webServer()
 const session = {}
@@ -33,14 +34,13 @@ const startsWith = (kind) => (root) => root.views[0].picture?.kind === kind
 async function openExample(page, playground, kind) {
   await page.getByRole('link', { name: 'Playground' }).click()
   await playground.settled('ready')
-  const menu = page.getByRole('combobox', { name: 'Examples' })
-  const labels = await menu.locator('option:not([hidden])').allTextContents()
-  for (const label of labels) {
-    await menu.selectOption({ label })
+  const keys = await exampleKeys(page)
+  for (const key of keys) {
+    await chooseExample(page, key)
     const { roots } = value(compileDocument(await playground.get('input').inputValue(), { mode: 'plain' }))
     if (roots.some(startsWith(kind))) return
   }
-  assert.fail(`no example starts with a ${kind}. The menu has: ${labels.join(', ')}`)
+  assert.fail(`no example starts with a ${kind}. The menu has: ${keys.join(', ')}`)
 }
 
 for (const kind of ['pie', 'xychart', 'mindmap', 'timeline', 'gitGraph'])

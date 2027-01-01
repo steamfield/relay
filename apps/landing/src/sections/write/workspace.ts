@@ -1,4 +1,5 @@
-/** Keeps the file, its drawing, the note under it and the revision buttons showing the same thing. */
+/** Keeps the file, its drawing, its link, the note under it and the revision buttons showing the same thing. */
+import { followFile } from "../../code/follow-file";
 import { reserveDrawings, storyDrawingOf } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
@@ -26,6 +27,7 @@ export function createWorkspace(section: HTMLElement): Workspace {
   const templates = section.querySelectorAll<HTMLTemplateElement>("[data-drawing]");
   const drawings = [...templates].map(storyDrawingOf);
   const editor = createEditor(section);
+  const updateLink = followFile(section, editor.text);
   const view = createDrawingView(box, drawings[LAST]?.html ?? "");
   const note = createProblemNote(find(section, "[data-note]"));
   let tools: MotionTools | undefined;
@@ -44,10 +46,14 @@ export function createWorkspace(section: HTMLElement): Workspace {
     showRevision(index);
     const draft = draftAt(index);
     if (editor.text() !== draft.lines.join("\n")) editor.show(draft);
+    updateLink();
     draw(drawings[index]?.html ?? "");
   }
 
-  editor.onEdit(() => showRevision(undefined));
+  editor.onEdit(() => {
+    showRevision(undefined);
+    updateLink();
+  });
   reserveDrawings(box, drawings);
   return {
     editor,

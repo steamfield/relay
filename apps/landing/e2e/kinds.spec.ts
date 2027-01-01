@@ -1,6 +1,7 @@
 /** The kinds of diagram: the pointer's tour of four of them, then the reader's own picks and edits. */
 import type { Page } from "@playwright/test";
 import { DEMO_TIMEOUT, jumpTo } from "./support/diagram";
+import { openedBy } from "./support/playground";
 import { expect, test } from "./support/test";
 
 const demo = (page: Page) => page.locator("[data-kinds-demo]");
@@ -105,8 +106,8 @@ test.describe("the reader's turn", () => {
     const before = await link.getAttribute("href");
     await file(page).fill('pie\n  "Tea" : 3\n  "Cocoa" : 5');
     await expect(link).not.toHaveAttribute("href", before ?? "");
-    await link.click();
-    await expect(page.getByText("Cocoa").first()).toBeVisible();
+    const playground = await openedBy(page, link);
+    await expect(playground.getByText("Cocoa").first()).toBeVisible();
   });
 });
 

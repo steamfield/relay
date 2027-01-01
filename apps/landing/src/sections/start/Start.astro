@@ -5,6 +5,8 @@
  * On a wide page they share one grid cell, so the taller holds the height. Without scripts they follow
  * each other.
  */
+import { NEW_TAB } from "../../code/actions-markup";
+import CodeExample from "../../code/CodeExample.astro";
 import Button from "../../components/Button.astro";
 import InstallCommand from "../../components/InstallCommand.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
@@ -13,7 +15,7 @@ import Diagram from "../../diagrams/Diagram.astro";
 import order from "../../diagrams/order.md?raw";
 import { publish } from "../../diagrams/publish";
 import repairs from "../../diagrams/repairs.md?raw";
-import { firstDiagram } from "../../diagrams/source";
+import { diagramsIn, firstDiagram } from "../../diagrams/source";
 import { site } from "../../site";
 
 const pasted = { width: 896, plain: true, mustFit: true };
@@ -43,8 +45,9 @@ const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "
     </p>
   </SectionHeading>
   <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 text-base">
-    <Button href={site.playground} plate="store" size="large">
+    <Button href={site.playground} target="_blank" plate="store" size="large">
       Open the playground
+      <span class="sr-only">&nbsp;{NEW_TAB}</span>
     </Button>
     <InstallCommand />
     <Button href={`${site.docs}getting-started/`}>Get started</Button>
@@ -60,10 +63,9 @@ const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "
         data-chosen={index === 0 ? "" : undefined}
         class="grid min-w-0 content-start gap-x-12 gap-y-8 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible scripted:not-data-chosen:max-drawing:hidden xl:grid-cols-[minmax(0,1fr)_56rem]"
       >
-        <figure class="min-w-0">
-          <figcaption class="text-relay-ink font-semibold">{caption}</figcaption>
-          <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code>{listed(markdown).map((text) => <span class="block pl-[4ch] -indent-[4ch]" set:text={text} />)}</code></pre>
-        </figure>
+        <CodeExample name={caption} markdown={diagramsIn(markdown)}>
+          <pre class="text-relay-ink mt-2 font-mono text-code leading-5 whitespace-pre-wrap"><code>{listed(markdown).map((text) => <span class="block pl-[4ch] -indent-[4ch]" set:text={text} />)}</code></pre>
+        </CodeExample>
         <Diagram diagram={diagram} data-start-diagram class="[&_figcaption]:sr-only" />
       </div>
     ))}

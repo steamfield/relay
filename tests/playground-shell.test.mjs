@@ -112,6 +112,55 @@ test('the header fits at 320 px and lays out on one row', async (t) => {
   assert.deepEqual(layout, { scroll: 320, height: 56, inside: true, apart: true, count: 7, oneLine: true })
 })
 
+test('the menu of examples opens in Relay’s own style and works from the keyboard like a native list', async (t) => {
+  const { page } = await shell(t)
+  const button = page.getByRole('button', { name: 'Examples', exact: true })
+  const menu = page.getByRole('menu', { name: 'Examples' })
+  const item = (name) => menu.getByRole('menuitem', { name })
+  const focused = () => page.evaluate(() => document.activeElement.textContent)
+  const press = async (key) => {
+    await page.keyboard.press(key)
+    return focused()
+  }
+  assert.equal(await page.locator('.shell select').count(), 0)
+  await button.focus()
+  await page.keyboard.press('ArrowDown')
+  await item('Shop').waitFor()
+  assert.equal(await focused(), 'Shop')
+  assert.equal(await press('ArrowDown'), 'Platform')
+  assert.equal(await press('End'), 'A diagram inside a part')
+  assert.equal(await press('ArrowDown'), 'Shop')
+  assert.equal(await press('ArrowUp'), 'A diagram inside a part')
+  assert.equal(await press('Home'), 'Shop')
+  assert.equal(await press('s'), 'Sequence')
+  assert.equal(await press('s'), 'State diagram An order from start to finish')
+
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden' })
+  assert.equal(await button.evaluate((element) => element === document.activeElement), true)
+
+  await button.press('Enter')
+  await page.keyboard.type('pie')
+  assert.equal(await focused(), 'Pie chart Why customers called')
+  await page.keyboard.press('Enter')
+  await menu.waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => document.querySelector('[data-pg=input]').value.includes('pie'))
+})
+
+for (const size of [{ width: 320, height: 568 }, { width: 1280, height: 600 }])
+  test(`the menu of examples stays inside a ${size.width} by ${size.height} window`, async (t) => {
+    const { page } = await shell(t)
+    await page.setViewportSize(size)
+    await page.getByRole('button', { name: 'Examples', exact: true }).click()
+    const menu = page.getByRole('menu', { name: 'Examples' })
+    await menu.getByRole('menuitem', { name: 'Shop' }).and(page.locator(':focus')).waitFor()
+    const { x, y, width, height } = await menu.boundingBox()
+    assert.ok(x >= 0 && x + width <= size.width, `from ${x} to ${x + width} px across`)
+    assert.ok(y >= 0 && y + height <= size.height, `from ${y} to ${y + height} px down`)
+    await menu.getByRole('menuitem', { name: 'A diagram inside a part' }).click()
+    await menu.waitFor({ state: 'hidden' })
+  })
+
 test('Playground is the page itself, and only Read adds to its address', async (t) => {
   const { page } = await shell(t)
   assert.equal(page.url(), url)

@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
+import { chooseExample } from './examples-menu.mjs'
 
 const server = webServer()
 let browser, url
@@ -124,10 +125,7 @@ async function thereAndBack(page, article, press) {
 /** Opens the plan from the menu of examples. */
 async function example(t) {
   const app = await playground(t)
-  const label = 'Gantt chart · What changes in the shop, and when'
-  const labels = await app.page.locator('#examples option:not([hidden])').allTextContents()
-  assert.ok(labels.includes(label), 'the menu has only: ' + labels.join(', '))
-  await app.page.selectOption('#examples', { label })
+  await chooseExample(app.page, 'plan')
   await app.wait()
   return app
 }

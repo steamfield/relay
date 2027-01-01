@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import checkout from "./checkout.md?raw";
 import colored from "./checkout-colors.md?raw";
-import { blocksOf, splitCommand } from "./source";
+import { blocksOf, diagramsIn, splitCommand } from "./source";
 
 it.each([
   {
@@ -44,4 +44,11 @@ it("lists what a page shows of a file in order, without reading words inside a d
     { kind: "paragraph", text: "It charges." },
     { kind: "diagram" },
   ]);
+});
+
+it("takes the diagrams out of a file with their fences, and leaves its words", () => {
+  const shop = "```mermaid\nflowchart LR\nshop --> bank\n```";
+  const bank = "```mermaid\npie\n```";
+  expect(diagramsIn(`# Shop\n\n${shop}\n\n${bank}\n\nIt charges.\n`)).toBe(`${shop}\n\n${bank}`);
+  expect(() => diagramsIn("# Shop\n")).toThrow("The example has no Mermaid block.");
 });

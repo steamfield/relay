@@ -23,13 +23,10 @@
         <a href="https://relay.steamfield.io/docs/">Docs</a>
       </nav>
       <div class="shell-tools">
-        <label class="action" title="Choose an example">
+        <button class="action" id="examples" popovertarget="examples-menu" aria-haspopup="menu" aria-label="Examples" title="Choose an example">
           <svg viewBox="0 0 24 24"><path d="M3 5h7v6H3zM14 5h7v6h-7zM3 15h7v5H3zM14 15h7v5h-7z" /></svg>
           <span>Examples</span><svg class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-          <select id="examples" aria-label="Examples">
-            <option hidden value="">Choose an example</option>
-          </select>
-        </label>
+        </button>
         <button class="action" id="theme" aria-label="Dark mode" aria-pressed="false" title="Change theme">
           <svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z" /></svg>
         </button>
@@ -40,6 +37,7 @@
         <input type="file" hidden id="file" accept=".md,.markdown,text/markdown,text/plain" />
       </div>
     </header>
+    <div class="menu" id="examples-menu" popover role="menu" aria-label="Examples"></div>
     <noscript>Enable JavaScript to open a local Markdown file or edit diagrams.</noscript>
     <div id="notice" hidden>
       <span role="alert" id="notice-text"></span>

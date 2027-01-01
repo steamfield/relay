@@ -139,12 +139,25 @@
     @apply bg-wash text-relay-ink rounded-part hover:text-relay-action absolute top-1.5 right-1.5 min-h-8 cursor-pointer px-2.5 text-sm font-medium transition-colors;
   }
 
-  .docs-article .docs-code[data-editable] > pre {
-    @apply sm:pr-32;
+  /* A Relay example has more to press than fits beside its first line, so it has a bar above it. */
+  .docs-article .docs-code[data-docs-example] {
+    @apply bg-wash rounded-part;
+
+    > pre {
+      @apply pt-1 pr-4;
+    }
+  }
+
+  .docs-code-bar {
+    @apply flex min-h-11 flex-wrap items-center justify-end gap-x-1 py-1 pr-1 pl-4 text-sm;
+
+    > span {
+      @apply text-relay-ink mr-auto leading-9 font-semibold;
+    }
   }
 
   .docs-edit {
-    @apply bg-relay-paper border-relay-stroke text-relay-ink rounded-part hover:text-relay-action absolute top-1.5 right-16 min-h-8 cursor-pointer border px-3 text-sm font-semibold transition-colors aria-busy:cursor-progress;
+    @apply bg-relay-paper border-relay-stroke text-relay-ink rounded-part hover:text-relay-action min-h-8 cursor-pointer border px-3 text-sm font-semibold transition-colors aria-busy:cursor-progress;
   }
 
   .docs-article > :is(.relay-figure, [data-relay-root], .docs-live-stage) {
@@ -161,18 +174,10 @@
   }
 
   .docs-live-bar {
-    @apply flex min-h-11 flex-wrap items-center gap-x-1 pr-1 pl-3 text-sm;
+    @apply flex min-h-11 flex-wrap items-center justify-end gap-x-1 pr-1 pl-3 text-sm;
 
     label {
-      @apply text-relay-ink mr-auto font-semibold;
-    }
-
-    span {
-      @apply text-relay-muted;
-    }
-
-    :is(button, a) {
-      @apply text-relay-ink rounded-part hover:bg-wash inline-flex min-h-9 cursor-pointer items-center px-2.5 font-medium transition-colors disabled:text-relay-muted disabled:cursor-default disabled:bg-transparent;
+      @apply text-relay-ink mr-auto leading-9 font-semibold;
     }
   }
 

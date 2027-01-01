@@ -105,20 +105,7 @@ const drawings = await Promise.all(
         lines={file.lines}
         readonly
         class="mt-4 mr-1.5 h-[11rem] xl:h-auto xl:max-h-[36rem] xl:min-h-[24rem] xl:flex-1 xl:contain-size"
-      >
-        <span
-          role="status"
-          data-copy-status
-          class="text-relay-muted text-right leading-tight"
-        ></span>
-        <button
-          type="button"
-          data-copy
-          class="text-relay-ink hover:bg-wash rounded-part invisible min-h-9 shrink-0 cursor-pointer px-2.5 font-medium transition-colors"
-        >
-          Copy file
-        </button>
-      </FileEditor>
+      />
     </div>
     <Diagram
       diagram={{ html: drawings[LAST]?.html ?? "", times: {} }}

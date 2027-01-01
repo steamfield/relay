@@ -1,0 +1,13 @@
+---
+/** Copy and Open in Playground, for the bar over an example. The component around them connects Copy. */
+import { actionsMarkup } from "./actions-markup";
+import { publishedLink } from "./playground-link";
+
+interface Props {
+  /** The whole file, with its fences. */
+  markdown: string;
+}
+const actions = actionsMarkup(await publishedLink(Astro.props.markdown));
+---
+
+<Fragment set:html={actions} />

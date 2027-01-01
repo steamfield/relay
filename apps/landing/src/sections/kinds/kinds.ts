@@ -212,14 +212,6 @@ export const kinds: readonly Kind[] = [
   },
 ];
 
-const FENCE = "```";
-
-/** A kind's source as the Markdown file the compiler reads. */
-export const fileOf = (source: string) => ({
-  markdown: `${FENCE}mermaid\n${source}\n${FENCE}`,
-  linesBefore: 1,
-});
-
 /** How many keys an edit takes. */
 export const strokesIn = ({ erase, type }: Edit) => erase.length + type.length;
 

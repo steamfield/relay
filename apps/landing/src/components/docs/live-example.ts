@@ -1,37 +1,25 @@
 /** The editor a listing in the docs turns into, over a drawing that follows it. It loads when a reader presses Edit. */
+import { actionsMarkup, CONTROL } from "../../code/actions-markup";
+import { connectCopy } from "../../code/connect-copy";
+import { followFile } from "../../code/follow-file";
+import { exampleName, fileOf } from "../../docs/example";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
 import { createEditor } from "../../live/editor";
 import { compileLive, draw } from "../../live/live-compile";
-import { offerCopy } from "../../live/offer-copy";
-import { playgroundLink } from "../../live/playground-link";
 import { createProblemNote } from "../../live/problem-note";
 import { type MotionTools, withMotion } from "../../motion/tools";
-import { site } from "../../site";
 import { drawingAfter } from "./drawing-after";
 
-const FENCE = "```";
-
-/** One diagram's listing has only its own lines. Connected ones keep their fences, so they are a file already. */
-function fileOf(language: string | undefined) {
-  if (language === "markdown") return (text: string) => ({ markdown: text, linesBefore: 0 });
-  return (text: string) => ({
-    markdown: `${FENCE}mermaid\n${text}\n${FENCE}`,
-    linesBefore: 1,
-  });
-}
-
 /** The editor's elements, with its text not yet in it. */
-function editorFrame(id: string, name: string): HTMLElement {
+function editorFrame(id: string, { name, link }: { name: string; link: string }): HTMLElement {
   const frame = document.createElement("div");
   frame.className = "docs-live-file";
   frame.innerHTML = `
     <div class="docs-live-bar">
       <label for="${id}"></label>
-      <span role="status" data-copy-status></span>
-      <button type="button" data-live-copy>Copy</button>
-      <button type="button" data-live-reset disabled>Reset</button>
-      <a data-live-open href="${site.playground}">Open in Playground</a>
+      <button type="button" data-live-reset disabled class="${CONTROL} disabled:text-relay-muted disabled:cursor-default">Reset</button>
+      ${actionsMarkup(link)}
     </div>
     <div data-file-scroll class="docs-live-scroll">
       <div class="docs-live-text">
@@ -56,14 +44,22 @@ function editorFrame(id: string, name: string): HTMLElement {
 export async function openEditor(listing: HTMLElement, id: string): Promise<boolean> {
   const code = find(listing, "pre");
   const original = code.textContent.trimEnd();
-  const source = { id, label: "an example in the docs", toFile: fileOf(code.dataset.language) };
+  const { language = "" } = code.dataset;
+  const source = {
+    id,
+    label: "an example in the docs",
+    toFile: (text: string) => fileOf(language, text),
+  };
   const first = await draw(original, source);
   const drawing = drawingAfter(listing);
   if (!first.ok || !drawing) return false;
-  const frame = editorFrame(id, code.dataset.language === "markdown" ? "Markdown" : "Mermaid");
+  const frame = editorFrame(id, {
+    name: exampleName(language),
+    link: find<HTMLAnchorElement>(listing, "[data-open-playground]").href,
+  });
   const editor = createEditor(frame);
   const reset = find<HTMLButtonElement>(frame, "[data-live-reset]");
-  const open = find<HTMLAnchorElement>(frame, "[data-live-open]");
+  const updateLink = followFile(frame, () => source.toFile(editor.text()).markdown);
   const stage = document.createElement("div");
   stage.className = "docs-live-stage";
   stage.innerHTML = first.drawing.html;
@@ -74,12 +70,6 @@ export async function openEditor(listing: HTMLElement, id: string): Promise<bool
   drawing.replaceWith(stage);
   const view = createDrawingView(stage, first.drawing.html);
 
-  async function linkToPlayground() {
-    const text = editor.text();
-    const link = await playgroundLink(source.toFile(text).markdown);
-    if (link && text === editor.text()) open.href = link;
-  }
-
   const live = compileLive({
     editor,
     note: createProblemNote(find(frame, "[data-note]")),
@@ -88,27 +78,22 @@ export async function openEditor(listing: HTMLElement, id: string): Promise<bool
   });
   editor.onEdit(() => {
     reset.disabled = editor.text() === original;
-    linkToPlayground();
+    updateLink();
   });
   reset.addEventListener("click", () => {
     editor.show({ lines: original.split("\n"), added: { from: 0, to: 0 } });
     reset.disabled = true;
     live.draw();
-    linkToPlayground();
+    updateLink();
     find(frame, "textarea").focus({ preventScroll: true });
   });
-  offerCopy(
-    find<HTMLButtonElement>(frame, "[data-live-copy]"),
-    find(frame, "[data-copy-status]"),
-    editor,
-  );
+  connectCopy(frame, editor);
   withMotion("an example in the docs", (loaded) => {
     tools = loaded;
     return () => {
       tools = undefined;
     };
   });
-  linkToPlayground();
   find(frame, "textarea").focus({ preventScroll: true });
   return true;
 }

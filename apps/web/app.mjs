@@ -2,6 +2,7 @@
 import './app.css'
 import { mountPlayground } from './playground/index.mjs'
 import { examples } from './examples.mjs'
+import { mountExamplesMenu } from './examples-menu.mjs'
 import { mountRead } from './read/index.mjs'
 import { openFile } from './read/files.mjs'
 import { mountOpening } from './opening.mjs'
@@ -199,11 +200,8 @@ const titles = {
   colors: 'Colors and a legend',
   inside: 'A diagram inside a part',
 }
-for (const [key, label] of Object.entries(titles)) get('examples').add(new Option(label, key))
-get('examples').onchange = (event) => {
-  const key = event.target.value
-  event.target.value = ''
-  if (!Object.hasOwn(examples, key) || updating) return
+mountExamplesMenu(get('examples'), get('examples-menu'), titles, (key) => {
+  if (updating) return
   if (page === 'read') {
     void open({ name: titles[key] + '.md', markdown: examples[key] })
   } else if (!playground.dirty() || confirm('Discard this draft and open another example?')) {
@@ -211,7 +209,7 @@ get('examples').onchange = (event) => {
     notify('')
     startDraft(examples[key])
   }
-}
+})
 
 get('theme').onclick = changeMode
 async function changeMode() {

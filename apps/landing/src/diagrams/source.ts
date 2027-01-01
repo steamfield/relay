@@ -10,6 +10,17 @@ export function firstDiagram(markdown: string): string[] {
   return block.split("\n");
 }
 
+/**
+ * Returns a file's Mermaid blocks with their fences, without the text around them. Blocks that follow each
+ * other in the file stay connected.
+ * @throws {Error} When there is none.
+ */
+export function diagramsIn(markdown: string): string {
+  const blocks = markdown.match(/^```mermaid\n[\s\S]*?\n```$/gm);
+  if (!blocks) throw new Error("The example has no Mermaid block.");
+  return blocks.join("\n\n");
+}
+
 /** A piece of a file as a page shows it. A diagram has no text here, because it is shown drawn. */
 export type Block =
   { kind: "heading"; text: string } | { kind: "paragraph"; text: string } | { kind: "diagram" };

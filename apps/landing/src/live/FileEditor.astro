@@ -1,17 +1,30 @@
 ---
-/** The box a file is edited in, printed at build time. `createEditor` and `createProblemNote` take it over. */
+/**
+ * The box a file is edited in, printed at build time, with Copy and Open in Playground. `createEditor`,
+ * `createProblemNote`, `connectCopy` and `followFile` take it over.
+ */
+import CodeActions from "../code/CodeActions.astro";
 import { LINE, tokensOf } from "./syntax";
 
 interface Props {
   id: string;
-  /** What the file is called above it. Controls go beside the name, in the slot. */
+  /** What the file is called above it. Its other controls go beside the name, in the slot. */
   name: string;
   lines: readonly string[];
+  /** The whole file with its fences, when `lines` are only the diagram in it. */
+  markdown?: string;
   /** Holds the text still until a script lets the reader type. */
   readonly?: boolean;
   class?: string;
 }
-const { id, name, lines, readonly = false, class: className } = Astro.props;
+const {
+  id,
+  name,
+  lines,
+  markdown = lines.join("\n"),
+  readonly = false,
+  class: className,
+} = Astro.props;
 ---
 
 <div
@@ -20,11 +33,12 @@ const { id, name, lines, readonly = false, class: className } = Astro.props;
     className,
   ]}
 >
-  <div class="flex min-h-11 items-center gap-x-3 pr-1 pl-3 text-sm">
-    <label for={id} class="text-relay-ink mr-auto font-semibold">
+  <div class="flex min-h-11 flex-wrap items-center justify-end pr-1 pl-3 text-sm">
+    <label for={id} class="text-relay-ink mr-auto pr-2 leading-9 font-semibold">
       {name}
     </label>
     <slot />
+    <CodeActions markdown={markdown} />
   </div>
   <div data-file-scroll class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
     <div class="relative min-h-full font-mono text-code leading-[1.55] wrap-break-word [counter-reset:line]">

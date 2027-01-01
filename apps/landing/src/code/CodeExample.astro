@@ -1,0 +1,46 @@
+---
+/**
+ * A Relay example to read: its name, Copy and Open in Playground, over its lines in the slot. Use
+ * `FileEditor` for one the reader can change. The docs' Markdown gets its own from `src/docs/code-bars.ts`.
+ */
+import CodeActions from "./CodeActions.astro";
+
+interface Props {
+  name: string;
+  /** What both actions take. The slot can leave part of it out, or print more around it. */
+  markdown: string;
+  /** Classes for the row with the name and the actions. */
+  barClass?: string;
+  class?: string;
+  [data: `data-${string}`]: string | boolean | undefined;
+}
+const { name, markdown, barClass, class: className, ...data } = Astro.props;
+---
+
+<figure
+  data-code-example
+  data-markdown={markdown}
+  aria-label={name}
+  class:list={["flex min-w-0 flex-col", className]}
+  {...data}
+>
+  <div class:list={["flex min-h-11 flex-wrap items-center justify-end", barClass]}>
+    <p class="text-relay-ink mr-auto pr-3 font-semibold">{name}</p>
+    <CodeActions markdown={markdown} />
+  </div>
+  <div data-code class="min-h-0 min-w-0 flex-1">
+    <slot />
+  </div>
+</figure>
+
+<script>
+  import { selectContents } from "../components/copy-text";
+  import { find } from "../dom/find";
+  import { connectCopy } from "./connect-copy";
+
+  for (const example of document.querySelectorAll<HTMLElement>("[data-code-example]"))
+    connectCopy(example, {
+      text: () => example.dataset.markdown ?? "",
+      select: () => selectContents(find(example, "[data-code]")),
+    });
+</script>

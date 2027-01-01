@@ -1,7 +1,7 @@
 /** Switches between the agent's session and the file, which is the reader's to change. */
+import { connectCopy } from "../../code/connect-copy";
 import { find } from "../../dom/find";
 import { followSwitch, showExample } from "../../dom/follow-switch";
-import { offerCopy } from "../../live/offer-copy";
 import { withMotion } from "../../motion/tools";
 import { createWorkspace } from "./workspace";
 
@@ -12,9 +12,7 @@ function startFile(panel: HTMLElement): void {
     button.disabled = false;
     button.addEventListener("click", () => workspace.choose(index));
   });
-  const copy = find<HTMLButtonElement>(panel, "[data-copy]");
-  offerCopy(copy, find(panel, "[data-copy-status]"), workspace.editor);
-  copy.classList.remove("invisible");
+  connectCopy(panel, workspace.editor);
   workspace.editor.allowTyping(true);
   withMotion("the writing section", (tools) => {
     workspace.moveWith(tools);

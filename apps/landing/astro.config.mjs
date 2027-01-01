@@ -5,6 +5,7 @@ import sitemap from "@astrojs/sitemap";
 import { remarkRelay } from "@steamfield/relay/publish";
 import tailwind from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { codeBars } from "./src/docs/code-bars.ts";
 import { relayCommands } from "./src/docs/highlight.ts";
 import { sourceListing } from "./src/docs/listing.ts";
 import { publishedLinks } from "./src/docs/page-links.ts";
@@ -36,7 +37,7 @@ export default defineConfig({
         sourceListing,
         [remarkRelay, { plain: true, mode: "auto", width: ARTICLE_WIDTH }],
       ],
-      rehypePlugins: [tableBoxes],
+      rehypePlugins: [tableBoxes, codeBars],
       // The pages show what an author types, quotes and dashes included.
       smartypants: false,
     }),

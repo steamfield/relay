@@ -12,6 +12,7 @@ import { prepareDocument } from '@steamfield/relay/publish'
 import { renderSvg } from '@steamfield/relay/render'
 import { webServer } from '../scripts/web/server.mjs'
 import { document as read, value } from './fixtures.mjs'
+import { chooseExample } from './examples-menu.mjs'
 
 const checkout = read('Examples/checkout')
 const inside = read('Examples/inside')
@@ -180,7 +181,7 @@ for (const [key, enter, message] of [
 ])
   test('the ' + key + ' example draws cleanly, opens and plays its messages', async (t) => {
     const { page, get, wait } = await playground(t)
-    await page.selectOption('#examples', key)
+    await chooseExample(page, key)
     await wait()
     assert.equal(await get('issues').isVisible(), false)
     await page.getByRole('button', { name: enter, exact: true }).click()
@@ -191,7 +192,7 @@ for (const [key, enter, message] of [
 
 test('the colors example draws cleanly and its legend explains both colors', async (t) => {
   const { page, get, wait } = await playground(t)
-  await page.selectOption('#examples', 'colors')
+  await chooseExample(page, 'colors')
   await wait()
   assert.equal(await get('issues').isVisible(), false)
   const drawing = page.locator('.pg-article svg:visible').first()
@@ -208,7 +209,7 @@ async function drawings(markdown) {
 
 test('Copy system from an open sequence gives a document with the same drawings', async (t) => {
   const { page, get, wait, copied } = await playground(t)
-  await page.selectOption('#examples', 'inside')
+  await chooseExample(page, 'inside')
   await wait()
   await page.getByRole('button', { name: 'Explore Orders', exact: true }).click()
   const copy = await drawings(await copied(get('copy')))
@@ -239,7 +240,7 @@ async function editMessage(page) {
 
 test('Playground edits a sequence inside a part without offering the fence around it', async (t) => {
   const { page, get, wait } = await playground(t)
-  await page.selectOption('#examples', 'inside')
+  await chooseExample(page, 'inside')
   await wait()
   await page.getByRole('button', { name: 'Explore Orders', exact: true }).click()
   await get('edit').click()

@@ -95,6 +95,9 @@ test("what it says about agents leads to how to set one up", { tag: "@desktop" }
 });
 
 /** Opens the page on the file, ready to edit. */
+const copyFile = (page: Page) =>
+  page.locator("[data-write-file]").getByRole("button", { name: "Copy", exact: true });
+
 async function openFile(page: Page) {
   await page.goto("/");
   await writer(page, "Write it yourself").check();
@@ -310,10 +313,10 @@ test.describe("the reader's edits", () => {
     await expect.poll(height).toBe(before);
   });
 
-  test("Copy file puts the whole file on the clipboard and says so", async ({ page, context }) => {
+  test("Copy puts the whole file on the clipboard and says so", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openFile(page);
-    await page.getByRole("button", { name: "Copy file" }).click();
+    await copyFile(page).click();
     await expect(demo(page).getByText("Copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(FINISHED);
   });
@@ -321,7 +324,7 @@ test.describe("the reader's edits", () => {
 
 // The page logs what these two run into, which the shared `test` would refuse.
 unguarded(
-  "Copy file selects the file where the browser refuses the clipboard",
+  "Copy selects the file where the browser refuses the clipboard",
   {
     tag: "@desktop",
   },
@@ -330,8 +333,8 @@ unguarded(
       navigator.clipboard.writeText = () => Promise.reject(new Error("Refused"));
     });
     await openFile(page);
-    await page.getByRole("button", { name: "Copy file" }).click();
-    await expect(demo(page).getByText(/^Copying is blocked here/)).toBeVisible();
+    await copyFile(page).click();
+    await expect(demo(page).getByText("Selected, copy it yourself")).toBeVisible();
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(FINISHED);
   },
 );
@@ -339,7 +342,7 @@ unguarded(
 unguarded("says so when the compiler can't load", { tag: "@desktop" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openFile(page);
-  await expect(page.getByRole("button", { name: "Copy file" })).toBeVisible();
+  await expect(copyFile(page)).toBeVisible();
   await page.route("**/*.js", (route) => route.abort());
   await file(page).fill("# Empty");
   await expect(demo(page).getByText(/^The compiler didn’t load/)).toBeVisible();
@@ -357,6 +360,6 @@ test.describe("without scripts", { tag: "@desktop" }, () => {
     await expect(file(page)).toHaveValue(FINISHED);
     await expect(parts(page)).toHaveCount(6);
     await expect(stage(page).getByText(captions.timeout)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Copy file" })).toBeHidden();
+    await expect(copyFile(page)).toBeHidden();
   });
 });

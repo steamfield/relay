@@ -2,6 +2,7 @@
  * Lets a reader edit the source above a drawing and watch the drawing change. Until they press Edit the page
  * has only the listing, and a page without scripts has no button.
  */
+import { find } from "../../dom/find";
 import { drawingAfter } from "./drawing-after";
 
 const DIDNT_LOAD = "Didn’t load, try again";
@@ -19,7 +20,7 @@ async function open(listing: HTMLElement, id: string): Promise<boolean> {
 
 /** Adds an Edit button to each listing in `article` that has a drawing. */
 export function offerEditing(article: HTMLElement): void {
-  [...article.querySelectorAll<HTMLElement>(".docs-code")].forEach((listing, index) => {
+  [...article.querySelectorAll<HTMLElement>("[data-docs-example]")].forEach((listing, index) => {
     if (!drawingAfter(listing)) return;
     const button = document.createElement("button");
     button.type = "button";
@@ -33,7 +34,6 @@ export function offerEditing(article: HTMLElement): void {
       button.removeAttribute("aria-busy");
       button.textContent = DIDNT_LOAD;
     });
-    listing.dataset.editable = "";
-    listing.append(button);
+    find(listing, "[data-copy]").before(button);
   });
 }

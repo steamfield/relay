@@ -1,4 +1,6 @@
 /** Lets a visitor edit a Markdown document and shows it in Relay's reader as they type. */
+import { connectCopy } from "../code/connect-copy";
+import { followFile } from "../code/follow-file";
 import { find } from "../dom/find";
 import { whenNear } from "../dom/in-view";
 import { createEditor, type Editor } from "../live/editor";
@@ -38,6 +40,7 @@ function reporter(demo: HTMLElement, editor: Editor): (outcome: Outcome) => void
 export function startReaderDemo(demo: HTMLElement): void {
   const editor = createEditor(demo);
   const report = reporter(demo, editor);
+  const updateLink = followFile(demo, editor.text);
   const container = find(demo, "[data-reader-live]");
   const published = publishedDocument(find(demo, "[data-reader-still]"), container);
   const reader = createLiveReader(container, published.playerStarts);
@@ -50,9 +53,11 @@ export function startReaderDemo(demo: HTMLElement): void {
     if (outcome.kind === "shown" && (edited || !published.inUse())) published.giveWay();
   }
 
+  connectCopy(demo, editor);
   editor.allowTyping(true);
   editor.onEdit(() => {
     edited = true;
+    updateLink();
     clearTimeout(pause);
     pause = setTimeout(show, PAUSE);
   });

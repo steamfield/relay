@@ -3,15 +3,20 @@
  * The first screen: what Relay does, and the checkout story playing beside it, with a look inside
  * Payments on the way. The story plays once by itself; every control on it works the whole time.
  */
+import { NEW_TAB } from "../../code/actions-markup";
+import { publishedLink } from "../../code/playground-link";
 import Button from "../../components/Button.astro";
 import InstallCommand from "../../components/InstallCommand.astro";
 import checkout from "../../diagrams/checkout.md?raw";
 import Pointer from "../../demo/Pointer.astro";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
+import { diagramsIn } from "../../diagrams/source";
 import { site } from "../../site";
 
 const diagram = await publish(checkout, { id: "hero", width: 832 });
+/** The button takes the drawing beside it along. */
+const playground = await publishedLink(diagramsIn(checkout));
 ---
 
 <section
@@ -31,8 +36,9 @@ const diagram = await publish(checkout, { id: "hero", width: 832 });
       Markdown, with a few extra lines for the animation.
     </p>
     <p class="drawing:max-xl:mt-3 mt-4 text-label sm:mt-6 sm:text-base">
-      <Button href={site.playground} plate="store">
+      <Button href={playground} target="_blank" plate="store">
         Open the playground
+        <span class="sr-only">&nbsp;{NEW_TAB}</span>
       </Button>
     </p>
     {/* A phone has no terminal to paste it in, and the drawing needs the room. The page ends with it. */}

@@ -12,6 +12,7 @@ import { compileDocument } from '@steamfield/relay/markdown'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
+import { chooseExample, exampleKeys } from './examples-menu.mjs'
 
 const server = webServer()
 let browser, url, dir
@@ -114,11 +115,10 @@ for (const [name, source, line, token] of [
 for (const type of ['state', 'er', 'class'])
   test(`the examples have a diagram of the type ${type} that draws cleanly`, async (t) => {
     const { page, get, input, wait } = await playground(t)
-    const options = page.locator('#examples option:not([hidden])')
-    const keys = await options.evaluateAll((all) => all.map((option) => option.value))
+    const keys = await exampleKeys(page)
     let found
     for (const key of keys) {
-      await page.selectOption('#examples', key)
+      await chooseExample(page, key)
       const { roots } = value(compileDocument(await input.inputValue()))
       if (!roots.some(({ views }) => views.some((view) => view.type === type))) continue
       found = key

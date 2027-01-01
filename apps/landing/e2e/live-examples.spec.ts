@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { pastTheEdge } from "./support/measure";
+import { openedBy } from "./support/playground";
 import { expect, test } from "./support/test";
 
 const article = (page: Page) => page.getByRole("article");
@@ -55,8 +56,10 @@ test("Playground opens what the reader wrote", { tag: "@desktop" }, async ({ pag
   const before = await open.getAttribute("href");
   await replace(page, "Repair lab", "Paint shop");
   await expect(open).not.toHaveAttribute("href", before ?? "");
-  await open.click();
-  await expect(page.locator("[data-node]:visible").filter({ hasText: "Paint shop" })).toBeVisible();
+  const playground = await openedBy(page, open);
+  await expect(
+    playground.locator("[data-node]:visible").filter({ hasText: "Paint shop" }),
+  ).toBeVisible();
 });
 
 test("connected diagrams are edited together", { tag: "@desktop" }, async ({ page }) => {

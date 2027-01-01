@@ -1,14 +1,16 @@
 /** Keeps the tabs, the question, the file and its drawing on the same kind of diagram. */
+import { connectCopy } from "../../code/connect-copy";
+import { followFile } from "../../code/follow-file";
+import { mermaidFile } from "../../code/mermaid-file";
 import { reserveDrawings } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
 import { createEditor, type Editor } from "../../live/editor";
 import { compileLive } from "../../live/live-compile";
-import { playgroundLink } from "../../live/playground-link";
 import { createProblemNote } from "../../live/problem-note";
 import type { Marker } from "../../motion/marker";
 import type { MotionTools } from "../../motion/tools";
-import { draftOf, editedDraft, fileOf, type Kind } from "./kinds";
+import { draftOf, editedDraft, type Kind } from "./kinds";
 
 /** The reader or the pointer asked for this drawing, so it prints faster than the page's entrances. */
 const PRINT_SPEED = 1.7;
@@ -30,8 +32,8 @@ export function createBoard(section: HTMLElement, first: Kind, marker: Marker): 
   const panel = find(section, '[role="tabpanel"]');
   const answers = find(section, "[data-kind-answers]");
   const reset = find<HTMLButtonElement>(section, "[data-kinds-reset]");
-  const playground = find<HTMLAnchorElement>(section, "[data-kinds-open]");
   const editor = createEditor(section);
+  const updateLink = followFile(panel, () => mermaidFile(editor.text()).markdown);
   const drawn = (state: "drawing" | "edited", { id }: Kind) =>
     find(section, `[data-kind-${state}="${id}"]`).innerHTML;
   const view = createDrawingView(stage, drawn("drawing", first));
@@ -45,15 +47,13 @@ export function createBoard(section: HTMLElement, first: Kind, marker: Marker): 
     onDrawing: (html) => view.show(html, { tools })?.play(),
     id: "kinds-live",
     label: "the kinds of diagram",
-    toFile: fileOf,
+    toFile: mermaidFile,
   });
 
-  /** The link carries the file as it is now, so it is made again after every change. */
-  async function follow() {
-    const text = editor.text();
-    reset.hidden = text === current.source;
-    const link = await playgroundLink(fileOf(text).markdown);
-    if (link && text === editor.text()) playground.href = link;
+  /** Brings Reset and the link up to date with the file. */
+  function follow() {
+    reset.hidden = editor.text() === current.source;
+    updateLink();
   }
 
   function open(kind: Kind) {
@@ -78,6 +78,7 @@ export function createBoard(section: HTMLElement, first: Kind, marker: Marker): 
     view.show(drawn("drawing", current), { tools })?.play();
     editor.focus();
   });
+  connectCopy(panel, editor);
   marker.moveTo(tabOf(first));
   follow();
   reserveDrawings(

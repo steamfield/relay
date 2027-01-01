@@ -10,6 +10,7 @@ import { compileDocument } from '@steamfield/relay/markdown'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { renderSvg } from '@steamfield/relay/render'
 import { loadCompiler, copyText, scope, proposal, preserveLines } from '../apps/web/playground/source.mjs'
+import { chooseExample } from './examples-menu.mjs'
 
 const server = webServer()
 let browser, url
@@ -122,7 +123,7 @@ test('bare graph exports a portable single fence, marker is idempotent and liter
 
 test('Foreman exports the renamed selected outcome after playback advances and offers offline explanation', async (t) => {
   const { page, get, put, wait } = await app(t)
-  await page.selectOption('#examples', 'foreman')
+  await chooseExample(page, 'foreman')
   await wait()
   await page.getByRole('button', { name: 'Resume', exact: true }).click()
   const renamed = examples.foreman.replace('site-commands', 'site-inbox')
@@ -186,7 +187,7 @@ test('blocked exports, exact source jumps, agent report and a verified repair su
 
 test('phone panel switch preserves editor selection and an explicit nested edit only changes its fence', async (t) => {
   const { page, get, wait } = await app(t, 360)
-  await page.selectOption('#examples', 'shop')
+  await chooseExample(page, 'shop')
   await wait()
   await get('previewTab').click()
   await page.getByRole('button', { name: 'Explore Payments', exact: true }).click()
@@ -300,7 +301,7 @@ test('opening the second identical nested system targets its own Payments view',
 test('rr and Billing announce the actual responsive SVG variant before export', async (t) => {
   const { page, get, wait } = await app(t)
   for (const key of ['rr', 'billing']) {
-    await page.selectOption('#examples', key)
+    await chooseExample(page, key)
     await wait()
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
@@ -361,7 +362,7 @@ test('typing and changing mode during the first compiler load shows only the lat
   // Hold the final keystroke's debounce until the earlier mode update settles.
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'))
-  await page.selectOption('#examples', 'foreman')
+  await chooseExample(page, 'foreman')
   const editor = page.getByLabel('Diagram source')
   await editor.fill('flowchart LR\na[Before] --> b[After]')
   await page.locator('#theme').click()
