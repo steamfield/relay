@@ -39,7 +39,13 @@ sync:
     - /dist/
     - /.qa/
 
+# A host with `slots` runs several tasks at once, and the subtasks and shards of one run share a directory there.
+# Suites that use every core keep the host to themselves, and share it when they get a path.
 defaults:
+  env:
+    # Each slot serves the landing page on its own port, which also names its test-results folder.
+    PORT_E2E: "$((4390 + RR_SLOT))"
+  # These run before a task's own `setup` too, so the installs are done before its shards start side by side.
   setup:
     # The Macs' default node is a newer major than .node-version. Homebrew keeps 24 off PATH; prod's default is 24.
     - export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
@@ -61,6 +67,7 @@ tasks:
       npm --prefix apps/landing run build
     run: &browser cd apps/landing && node_modules/.bin/playwright test --reporter=dot {args}
     shards: 6
+    exclusive: true
   gate-package:
     # Only the candidate needs a git checkout. Do this once on the host that builds it.
     setup: &checkout >-
@@ -82,12 +89,14 @@ tasks:
     description: "Library files or names: rr t -- --test-name-pattern='a folder' tests/architecture.test.mjs"
     setup: *build
     shards: 6
+    exclusive: true
+    exclusive_with_args: false
     run: |
       set -- {args}
       if [ "$#" -eq 0 ]; then
         node scripts/rr-library.mjs {shard} {shards}
       else
-        cores=$(node -p "require('node:os').availableParallelism()")
+        cores=$(node -p "Math.ceil(require('node:os').availableParallelism() / $RR_SLOTS)")
         node --test --test-concurrency="$cores" --test-shard={shard}/{shards} "$@"
       fi
     replaces: [node --test]
@@ -98,6 +107,7 @@ tasks:
   verify:
     description: The library's gate
     hosts: [prod]
+    exclusive: true
     setup: *checkout
     run: node_modules/.bin/playwright-core install chromium webkit firefox && npm run verify
     replaces: [npm run verify]
@@ -128,6 +138,7 @@ tasks:
   landing:
     description: The landing page's gate
     hosts: [prod]
+    exclusive: true
     setup: >-
       { [ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund; } &&
       node_modules/.bin/playwright-core install chromium && npm run build:web
@@ -142,6 +153,8 @@ tasks:
       { log=$(npm --prefix apps/landing run build 2>&1) || { echo "$log"; exit 1; }; }
     run: *browser
     shards: 6
+    exclusive: true
+    exclusive_with_args: false
     replaces:
       - npm --prefix apps/landing run e2e
       - {command: playwright test, in: apps/landing}
